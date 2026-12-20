@@ -12,6 +12,16 @@ errors: list[str] = []
 notes: list[str] = []
 
 # Project/build metadata.
+try:
+    thunderstore_manifest = json.loads((ROOT / "Thunderstore/manifest.json").read_text(encoding="utf-8"))
+    if thunderstore_manifest.get("version_number") != "0.4.0":
+        errors.append("Thunderstore manifest version must match 0.4.0")
+    if "BepInEx-BepInExPack-5.4.2100" not in thunderstore_manifest.get("dependencies", []):
+        errors.append("Thunderstore manifest is missing BepInExPack dependency")
+    if "Evaisa-LethalLib-1.2.0" not in thunderstore_manifest.get("dependencies", []):
+        errors.append("Thunderstore manifest is missing LethalLib dependency")
+except Exception as exc:  # noqa: BLE001
+    errors.append(f"Invalid Thunderstore manifest: {exc}")
 project = ROOT / "Plugin" / "GanvestCompany.csproj"
 try:
     ET.parse(project)
@@ -40,6 +50,9 @@ required = [
     ROOT / "docs/TEST_PLAN.md",
     ROOT / "docs/PROGRESS_REPORT.md",
     ROOT / "tools/build-release.ps1",
+    ROOT / "tools/build-release-thunderstore.ps1",
+    ROOT / "tools/package-thunderstore.ps1",
+    ROOT / "Thunderstore/manifest.json",
     ROOT / "tools/validate_audio.py",
     ROOT / "Art/Blender/Ganvest_Cursed_Blockout.glb",
     ROOT / "Art/Blender/Ganvest_Cursed_Blockout.obj",
@@ -213,10 +226,10 @@ else:
     if owner_guard < 0 or shared_clear < owner_guard:
         errors.append("Only the persistent runtime host may clear its shared runtime references")
 
-# Ganvest is configured for exactly three shovel contacts, independent of hit force.
+# Ganvest is configured for exactly four shovel contacts, independent of hit force.
 for token in ["_shovelHitsRemaining = 4;", "enemyHP = _shovelHitsRemaining;", "Ganvest was killed after four hits."]:
     if token not in ai:
-        errors.append(f"Ganvest three-hit health contract is missing: {token}")
+        errors.append(f"Ganvest four-hit health contract is missing: {token}")
 if "base.HitEnemy(0, playerWhoHit, playHitSFX, hitID);" not in ai:
     errors.append("Ganvest must suppress base damage before counting one shovel contact per hit")
 ganvest_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
