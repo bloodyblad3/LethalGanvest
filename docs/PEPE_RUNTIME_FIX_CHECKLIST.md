@@ -54,6 +54,23 @@ The GitHub connector cannot edit the user's local Thunderstore profile or launch
 - [ ] Launch a solo game. The active instance must not log `released its shared runtime references` during startup or before summoning. Confirm the log reaches the summon phase and spawns Pepe without the null-reference warning. A cleanup log at final game shutdown is not itself a failure.
 - [ ] Repeat with a second player and verify the network prefab spawns on both clients.
 
+## BepInEx manager lifetime — per-plugin workaround (2026-12-20)
+
+- [x] The user's in-game test proved that `HideManagerGameObject = true` prevents the game from destroying the BepInEx manager object, but changing it globally can affect plugins that expect the standard manager object.
+- [x] Added `GanvestRuntimeHost` on its own root GameObject with `HideFlags.HideAndDontSave` and `DontDestroyOnLoad`. This flag is applied only to Ganvest's private host and does not mutate the shared BepInEx Manager GameObject.
+- [x] Moved AssetBundle loading, network-prefab registration and WAV loading to the private host. `GanvestPlugin.OnDestroy()` now leaves the host-owned references intact.
+- [ ] Test with `[Chainloader] HideManagerGameObject = false`. Confirm the plugin component may be destroyed but the persistent host remains, Pepe can still summon, and other installed mods behave normally.
+
+## Ganvest health and voice bank (0.3.1)
+
+- [x] Set `enemyHP = 3` in the prefab and again during `GanvestEnemyAI.Start()`.
+- [x] Count exactly one health point per shovel contact, independent of hit force.
+- [x] Added event-specific use of the four short voice lines and tongue-twister for the rare special summon.
+- [x] Added PCM16 WAV parsing and automatic silence-based segmentation for `random_phrases.wav`.
+- [ ] Place the six real WAV recordings in `Audio/`, run `python tools/validate_audio.py --strict`, and rebuild/deploy Release.
+- [ ] Verify Ganvest survives two hits and dies on the third, all voice events play in solo, and the same selected random phrase is heard by every client.
+- [ ] Verify the persistent runtime host, voice bank, and three-hit health in multiplayer.
+
 ## Pepe visibility finding (2026-12-20)
 
 - [x] Runtime logs confirm Pepe NetworkObjects spawn and execute attack logic, while users cannot see the models.
