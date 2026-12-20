@@ -256,27 +256,68 @@ namespace GanvestCompany
             if (!IsSpawned || _despawning)
                 return false;
 
-            // Treat every shovel contact as one hit so the agreed three-hit
-            // health remains consistent even if an item reports a larger force.
+            // The server accepts one health point per validated shovel contact.
+            // Never trust a client-provided force value for authoritative health.
             if (IsServer)
-                ApplyHitOnServer(1);
+            {
+                if (!IsValidPlayerHit(playerWhoHit))
+                    return false;
+
+                ApplyHitOnServer();
+            }
             else
-                ApplyHitServerRpc(1);
+            {
+                ApplyHitServerRpc();
+            }
+
             return true;
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void ApplyHitServerRpc(int force)
+        private void ApplyHitServerRpc(ServerRpcParams rpcParams = default)
         {
-            ApplyHitOnServer(force);
+            if (!IsServer || !IsSpawned || _despawning ||
+                !IsValidRemotePlayerHit(rpcParams.Receive.SenderClientId))
+            {
+                return;
+            }
+
+            ApplyHitOnServer();
         }
 
-        private void ApplyHitOnServer(int force)
+        private bool IsValidRemotePlayerHit(ulong senderClientId)
         {
-            if (!IsServer || _despawning)
+            StartOfRound round = StartOfRound.Instance;
+            if (round == null || round.allPlayerScripts == null)
+                return false;
+
+            foreach (PlayerControllerB player in round.allPlayerScripts)
+            {
+                if (player == null || player.isPlayerDead || player.actualClientId != senderClientId)
+                    continue;
+
+                return IsValidPlayerHit(player);
+            }
+
+            return false;
+        }
+
+        private bool IsValidPlayerHit(PlayerControllerB player)
+        {
+            if (player == null || player.isPlayerDead)
+                return false;
+
+            const float maximumHitDistance = 6f;
+            return (player.transform.position - transform.position).sqrMagnitude <=
+                maximumHitDistance * maximumHitDistance;
+        }
+
+        private void ApplyHitOnServer()
+        {
+            if (!IsServer || !IsSpawned || _despawning)
                 return;
 
-            _health -= Mathf.Max(1, force);
+            _health--;
             if (_health <= 0)
             {
                 GanvestLog.Info("A Pepe was defeated by the player.");
