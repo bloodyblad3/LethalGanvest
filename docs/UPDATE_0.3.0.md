@@ -45,6 +45,8 @@ Open `UnityProject` in **Unity 2022.3.9f1** and wait for scripts/FBX to import. 
 2. `Update Animator for 0.3.0` — imports the four new action clips into the existing `GanvestAnimator` and preserves existing locomotion/death states.
 3. `Build Windows AssetBundle` — includes both `GanvestEnemyType` and `GanvestPepe`.
 
+**Rendering requirement:** Pepe's five materials must use `HDRP/Lit`, not Unity's Built-in `Standard` shader. The prefab generator now upgrades already-existing material assets to `HDRP/Lit` as well as creating new ones. After updating the source, run `Create or Rebuild Pepe Prefab` first and then rebuild the Windows AssetBundle; deploying only the DLL does not update these materials.
+
 Check Unity Console for errors after each step. The Ganvest prefab's EnemyAI Behaviour States must remain `Wandering`, `Hunting`, `Dancing` in that order. Do not add new EnemyAI behaviour-state entries for Observe/Summon/Talk/Stun; they are animation/timing sub-phases.
 
 ## 5. Release build/deploy
