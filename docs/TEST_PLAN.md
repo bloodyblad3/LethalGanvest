@@ -95,3 +95,5 @@ Do not call the mod complete or publish a release until the actual DLL builds, t
 - [ ] Confirm Pepe deal 12 damage by default and the damage value is read from the live config on every bite.
 - [ ] Confirm Pepe spawn, bite and shovel-hit sounds are spatial and audible to all connected players.
 - [ ] Test at least two clients: only one bite damage event is applied per attack and sounds/injuries are not duplicated.
+
+- [ ] Despawn and recreate Ganvest multiple times on the same map; confirm each instance gets an independent random stream and special-summon rolls do not repeat deterministically.
