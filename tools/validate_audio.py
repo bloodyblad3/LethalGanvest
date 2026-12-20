@@ -14,11 +14,11 @@ REQUIRED = {
     "pepe": (("pepe.wav",), "короткая реплика «пепе»", 8.0),
     "sheine": (("shneine.wav", "sheine.wav", "shene.wav"), "короткая реплика «шейне»", 8.0),
     "watafa": (("watafa.wav",), "короткая реплика «ватафа»", 8.0),
-    # This is a longer special-summon track; allow up to five minutes.
     "tongue_twister": (("ehal-pepe-rmx.wav", "tongue_twister.wav", "ehali_pepe.wav"),
                        "скороговорка для особого призыва трёх Pepe", 300.0),
-    "random_phrases": (("koko-shneine-pepe.wav", "random_phrases.wav"),
-                       "сборник случайных фраз; будет разбит по тишине", 180.0),
+    # One complete ambient line, played intact without splitting.
+    "ambient_voice": (("koko-shneine-pepe.wav", "random_phrases.wav"),
+                      "цельная фоновая реплика Ganvest без разрезания на фразы", 180.0),
 }
 
 
