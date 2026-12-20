@@ -1,8 +1,10 @@
 # Ganvest voice bank
 
-Place the six WAV files in this folder. The release build copies the recordings into the mod's `BepInEx/plugins/GanvestCompany/Audio` directory.
+The six current release WAV recordings are already included in this folder. Keep their filenames unchanged: the runtime loader and Thunderstore packager use these names. When replacing an authorized recording, overwrite its matching WAV and run the strict audio validator before packaging.
 
-| Your filename | Role in game |
+The release build copies the recordings into the mod's `BepInEx/plugins/GanvestCompany/Audio` directory.
+
+| Filename | Role in game |
 |---|---|
 | `fa.wav` | Ganvest's short call when the hunt begins |
 | `pepe.wav` | Regular Pepe summon line |
@@ -42,8 +44,8 @@ ffmpeg -i source-file -vn -ac 1 -ar 44100 -c:a pcm_s16le fa.wav
 Run from the repository root:
 
 ```powershell
-python .\\tools\\validate_audio.py
-python .\\tools\\validate_audio.py --strict
+python .\tools\validate_audio.py
+python .\tools\validate_audio.py --strict
 ```
 
 The first command reports missing files without blocking development. The strict check is the release gate and requires all six audio slots to be valid.
