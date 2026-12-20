@@ -6,12 +6,12 @@ Place these six WAV files in this folder. The release build copies every `Audio/
 |---|---|
 | `fa.wav` | Ganvest's short call when the hunt begins |
 | `pepe.wav` | Regular Pepe summon line |
-| `shene.wav` | Observation / return-to-wandering line |
+| `sheine.wav` | Observation / return-to-wandering line |
 | `watafa.wav` | Stun / close-range taunt |
 | `tongue_twister.wav` | Special rare triple-Pepe summon |
 | `random_phrases.wav` | Ambient Ganvest phrases; automatically split into separate clips at quiet gaps and selected randomly |
 
-The runtime also accepts the legacy aliases `shneine.wav` instead of `shene.wav`, and `ehali_pepe.wav` instead of `tongue_twister.wav`. New installations should use the six names in the table.
+The runtime also accepts the legacy aliases `shneine.wav` instead of `sheine.wav`, and `ehali_pepe.wav` instead of `tongue_twister.wav`. New installations should use the six names in the table.
 
 ## Audio format
 
