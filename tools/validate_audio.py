@@ -7,21 +7,18 @@ import wave
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / "Audio"
 
-# (description, maximum duration in seconds)
+# Each slot accepts the user's current filename first, followed by earlier project names.
+# (candidate filenames, description, maximum duration in seconds)
 REQUIRED = {
-    "fa.wav": ("короткая реплика «фа»", 8.0),
-    "pepe.wav": ("короткая реплика «пепе»", 8.0),
-    "sheine.wav": ("короткая реплика «шейне»", 8.0),
-    "watafa.wav": ("короткая реплика «ватафа»", 8.0),
-    "tongue_twister.wav": ("скороговорка для особого призыва трёх Pepe", 30.0),
-    "random_phrases.wav": ("сборник случайных фраз; будет разбит по тишине", 180.0),
-}
-
-# The runtime loader accepts these older names as fallbacks for two clips.
-LEGACY_OPTIONAL = {
-    "shene.wav": ("старое имя файла для sheine", 8.0),
-    "shneine.wav": ("старое имя файла для sheine", 8.0),
-    "ehali_pepe.wav": ("старое имя файла для скороговорки", 30.0),
+    "fa": (("fa.wav",), "короткая реплика «фа»", 8.0),
+    "pepe": (("pepe.wav",), "короткая реплика «пепе»", 8.0),
+    "sheine": (("shneine.wav", "sheine.wav", "shene.wav"), "короткая реплика «шейне»", 8.0),
+    "watafa": (("watafa.wav",), "короткая реплика «ватафа»", 8.0),
+    # This is a longer special-summon track; allow up to five minutes.
+    "tongue_twister": (("ehal-pepe-rmx.wav", "tongue_twister.wav", "ehali_pepe.wav"),
+                       "скороговорка для особого призыва трёх Pepe", 300.0),
+    "random_phrases": (("koko-shneine-pepe.wav", "random_phrases.wav"),
+                       "сборник случайных фраз; будет разбит по тишине", 180.0),
 }
 
 
@@ -61,32 +58,25 @@ def main() -> int:
     args = parser.parse_args()
 
     failures = 0
-    for filename, (description, maximum) in REQUIRED.items():
-        path = AUDIO / filename
-        if not path.exists():
-            print(f"MISSING  {filename:<20} ({description})")
+    valid_required = 0
+    for slot, (candidates, description, maximum) in REQUIRED.items():
+        selected = next((AUDIO / name for name in candidates if (AUDIO / name).is_file()), None)
+        if selected is None:
+            print(f"MISSING  {slot:<16} expected one of: {', '.join(candidates)} ({description})")
             failures += 1
             continue
-        valid, detail = inspect(path, maximum)
-        print(f"{'OK' if valid else 'INVALID':<8} {filename:<20} {detail}")
-        if not valid:
+
+        valid, detail = inspect(selected, maximum)
+        print(f"{'OK' if valid else 'INVALID':<8} {selected.name:<24} {detail}")
+        if valid:
+            valid_required += 1
+        else:
             failures += 1
 
-    optional_invalid = 0
-    for filename, (description, maximum) in LEGACY_OPTIONAL.items():
-        path = AUDIO / filename
-        if not path.exists():
-            continue
-        valid, detail = inspect(path, maximum)
-        print(f"{'OK' if valid else 'INVALID':<8} {filename:<20} {detail} (legacy fallback)")
-        if not valid:
-            optional_invalid += 1
-
-    valid_required = len(REQUIRED) - failures
-    print(f"Audio check: {valid_required}/{len(REQUIRED)} required clips valid; {optional_invalid} invalid legacy fallback clips.")
+    print(f"Audio check: {valid_required}/{len(REQUIRED)} required audio slots valid.")
     if failures:
-        print("Place the six named WAV files in the repository's Audio/ folder before packaging.")
-    return 1 if args.strict and (failures or optional_invalid) else 0
+        print("Place the six WAV recordings in Audio/ using one accepted filename per slot.")
+    return 1 if args.strict and failures else 0
 
 
 if __name__ == "__main__":
