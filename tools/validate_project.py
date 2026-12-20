@@ -20,8 +20,8 @@ try:
         errors.append("Thunderstore manifest is missing BepInExPack dependency")
     if "Evaisa-LethalLib-1.2.0" not in thunderstore_manifest.get("dependencies", []):
         errors.append("Thunderstore manifest is missing LethalLib dependency")
-    if "AinaVT-LethalConfig-1.4.6" not in thunderstore_manifest.get("dependencies", []):
-        errors.append("Thunderstore manifest is missing LethalConfig dependency")
+    if "AinaVT-LethalConfig-1.4.6" in thunderstore_manifest.get("dependencies", []):
+        errors.append("LethalConfig is optional and must not be a required Thunderstore dependency")
 except Exception as exc:  # noqa: BLE001
     errors.append(f"Invalid Thunderstore manifest: {exc}")
 project = ROOT / "Plugin" / "GanvestCompany.csproj"
@@ -267,10 +267,10 @@ scan_node = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyOb
 if "headerText: Ganvest" not in scan_node:
     errors.append("Ganvest ScanNode must display 'Ganvest', not the example enemy name")
 
-# Verify the startup config check is conservative and only writes false -> true.
-for token in ["EnsureBepInExManagerHidden()", "HideManagerGameObject", "BepInEx.cfg was left untouched"]:
-    if token not in plugin:
-        errors.append(f"Plugin BepInEx config guard is missing expected behavior: {token}")
+# Ganvest must never change the shared BepInEx configuration or settings used by other plugins.
+for token in ["EnsureBepInExManagerHidden()", "HideManagerGameObject", "BepInEx.cfg", "WriteBepInExConfigSafely"]:
+    if token in plugin:
+        errors.append(f"Plugin must not mutate global BepInEx configuration: {token}")
 
 # Blender rig generator should include the existing idle gesture and new one-shot actions.
 blender_script = (ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py").read_text(encoding="utf-8")
