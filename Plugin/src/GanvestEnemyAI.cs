@@ -34,6 +34,12 @@ namespace GanvestCompany
         private const float SpecialSummonChance = 0.20f;
         private const float StunRange = 2.35f;
 
+        private const int VoiceFa = 0;
+        private const int VoicePepe = 1;
+        private const int VoiceShene = 2;
+        private const int VoiceWatafa = 3;
+        private const int VoiceTongueTwister = 4;
+
         private static readonly Dictionary<ulong, float> StunCooldowns = new Dictionary<ulong, float>();
         private System.Random _random = new System.Random(1);
         private AudioSource? _voiceSource;
@@ -59,6 +65,11 @@ namespace GanvestCompany
         {
             base.Start();
 
+            // The tracked prefab previously serialized enemyHP as 0, making
+            // the first shovel hit lethal. Enforce three hits at runtime too.
+            enemyHP = 3;
+            PluginLog("Ganvest health initialized: 3 shovel hits.");
+
             int mapSeed = StartOfRound.Instance != null ? StartOfRound.Instance.randomMapSeed : 1;
             _random = new System.Random(unchecked((mapSeed * 397) ^ thisEnemyIndex));
 
@@ -79,7 +90,7 @@ namespace GanvestCompany
                 PlayAnimationClientRpc("Walk");
             }
 
-            PluginLog("Ganvest has entered the facility. Version 0.3 behaviour online.");
+            PluginLog("Ganvest has entered the facility. Version 0.3.1 behaviour online.");
         }
 
         // These timers only drive one-shot animation returns; no direct damage is dealt.
@@ -208,6 +219,7 @@ namespace GanvestCompany
 
             FaceTarget(player.transform.position);
             PlayAnimationClientRpc("Observe");
+            PlayVoiceClientRpc(VoiceShene);
             PluginLog("Mood changed: OBSERVING.");
         }
 
@@ -309,7 +321,7 @@ namespace GanvestCompany
             _nextStunCheckAt = Time.time + 1f;
             SwitchToBehaviourClientRpc((int)Mood.Hunting);
             PlayAnimationClientRpc("Run");
-            PlayVoiceClientRpc(2);
+            PlayVoiceClientRpc(VoiceFa);
             PluginLog("Mood changed: HUNTING.");
         }
 
@@ -354,8 +366,13 @@ namespace GanvestCompany
             FaceTarget(targetPlayer != null ? targetPlayer.transform.position : transform.position + transform.forward);
             PlayAnimationClientRpc("Summon");
             AudioClip[] voiceClips = GanvestPlugin.VoiceClips;
-            int summonClip = _specialSummonPending && voiceClips.Length > 3 && voiceClips[3] != null ? 3 : 2;
-            PlayVoiceClientRpc(summonClip);
+            int summonClip = _specialSummonPending ? VoiceTongueTwister : VoicePepe;
+            if (summonClip >= voiceClips.Length || voiceClips[summonClip] == null)
+                summonClip = VoicePepe;
+            if (summonClip < voiceClips.Length && voiceClips[summonClip] != null)
+                PlayVoiceClientRpc(summonClip);
+            else
+                PlayVoiceClientRpc(VoiceFa);
             PluginLog(_specialSummonPending ? "Ganvest began the special triple Pepe summon." : "Ganvest began summoning Pepe.");
         }
 
@@ -436,7 +453,7 @@ namespace GanvestCompany
             _stunAnimationEndsAt = Time.time + Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 0.8f), 0.3f, 1.0f);
             _talkAnimationEndsAt = 0f;
             PlayAnimationClientRpc("Stun");
-            PlayVoiceClientRpc(1);
+            PlayVoiceClientRpc(VoiceWatafa);
 
             StunPlayerClientRpc(clientId, new ClientRpcParams
             {
@@ -491,7 +508,8 @@ namespace GanvestCompany
 
         private IEnumerator PlayEscapeWhispers(PlayerControllerB player)
         {
-            if (GanvestPlugin.VoiceClips == null || GanvestPlugin.VoiceClips.Length == 0)
+            if ((GanvestPlugin.VoiceClips == null || GanvestPlugin.VoiceClips.Length == 0) &&
+                (GanvestPlugin.RandomPhraseClips == null || GanvestPlugin.RandomPhraseClips.Length == 0))
                 yield break;
 
             GameObject whisperObject = new GameObject("GanvestWhisperAudio");
@@ -540,18 +558,19 @@ namespace GanvestCompany
         private AudioClip? GetRandomWhisperClip()
         {
             AudioClip[] clips = GanvestPlugin.VoiceClips;
-            if (clips == null || clips.Length == 0)
-                return null;
-
-            int[] candidates = { 0, 1, 2 };
+            int[] candidates = { VoiceFa, VoicePepe, VoiceShene, VoiceWatafa };
             int start = _random.Next(0, candidates.Length);
             for (int i = 0; i < candidates.Length; i++)
             {
-                AudioClip clip = clips[candidates[(start + i) % candidates.Length]];
-                if (clip != null)
-                    return clip;
+                int candidate = candidates[(start + i) % candidates.Length];
+                if (candidate < clips.Length && clips[candidate] != null)
+                    return clips[candidate];
             }
-            return null;
+
+            AudioClip[] phrases = GanvestPlugin.RandomPhraseClips;
+            return phrases != null && phrases.Length > 0
+                ? phrases[_random.Next(phrases.Length)]
+                : null;
         }
 
         private void TickDancing()
@@ -602,7 +621,7 @@ namespace GanvestCompany
             StartSearch(transform.position);
             _nextMoodCheck = Time.time + RandomSeconds(3.5f, 5.5f);
             PlayAnimationClientRpc("Walk");
-            PlayVoiceClientRpc(0);
+            PlayVoiceClientRpc(VoiceShene);
             PluginLog("Mood changed: WANDERING.");
         }
 
@@ -641,13 +660,17 @@ namespace GanvestCompany
             if (!IsOwner)
                 return;
 
-            enemyHP -= Mathf.Max(1, force);
+            // Count shovel contacts, not the weapon's force value: Ganvest
+            // must always survive exactly two hits and die on the third.
+            enemyHP = Mathf.Max(0, enemyHP - 1);
+            PluginLog($"Ganvest was hit. Health remaining: {enemyHP}/3.");
+
             if (enemyHP <= 0 && !isEnemyDead)
             {
                 if (searchCoroutine != null)
                     StopCoroutine(searchCoroutine);
                 KillEnemyOnOwnerClient();
-                PluginLog("Ganvest was killed.");
+                PluginLog("Ganvest was killed after three hits.");
             }
         }
 
@@ -658,7 +681,21 @@ namespace GanvestCompany
             if (clips == null || clipIndex < 0 || clipIndex >= clips.Length)
                 return;
 
-            AudioClip clip = clips[clipIndex];
+            PlayVoiceClip(clips[clipIndex]);
+        }
+
+        [ClientRpc]
+        private void PlayRandomPhraseClientRpc(int phraseIndex)
+        {
+            AudioClip[] clips = GanvestPlugin.RandomPhraseClips;
+            if (clips == null || phraseIndex < 0 || phraseIndex >= clips.Length)
+                return;
+
+            PlayVoiceClip(clips[phraseIndex]);
+        }
+
+        private void PlayVoiceClip(AudioClip? clip)
+        {
             if (clip == null)
                 return;
 
@@ -699,38 +736,41 @@ namespace GanvestCompany
         private void PlayScheduledVoice()
         {
             AudioClip[] clips = GanvestPlugin.VoiceClips;
-            if (clips == null || clips.Length == 0)
+            AudioClip[] phraseClips = GanvestPlugin.RandomPhraseClips;
+
+            if (_voiceSource != null && _voiceSource.isPlaying)
                 return;
 
-            int clipIndex = -1;
-            if (currentBehaviourStateIndex == (int)Mood.Hunting && clips.Length > 2 && clips[2] != null && _random.NextDouble() < 0.58)
-            {
-                clipIndex = 2;
-            }
-            else
-            {
-                int start = _random.Next(0, 2);
-                for (int i = 0; i < 2; i++)
-                {
-                    int candidate = (start + i) % 2;
-                    if (clips[candidate] != null)
-                    {
-                        clipIndex = candidate;
-                        break;
-                    }
-                }
-            }
+            bool useRandomPhrase = phraseClips != null && phraseClips.Length > 0 &&
+                _random.NextDouble() < (currentBehaviourStateIndex == (int)Mood.Hunting ? 0.62 : 0.45);
 
-            if (clipIndex >= 0)
+            if (useRandomPhrase)
             {
-                AudioClip clip = clips[clipIndex];
-                if (_voiceSource != null && _voiceSource.isPlaying)
-                    return;
-
+                int phraseIndex = _random.Next(phraseClips.Length);
+                AudioClip phrase = phraseClips[phraseIndex];
                 PlayAnimationClientRpc("Talk");
-                _talkAnimationEndsAt = Time.time + 0.98f;
-                PlayVoiceClientRpc(clipIndex);
+                _talkAnimationEndsAt = Time.time + Mathf.Clamp(phrase.length, 0.65f, 4.5f);
+                PlayRandomPhraseClientRpc(phraseIndex);
+                return;
             }
+
+            int[] candidates = { VoiceFa, VoicePepe, VoiceShene, VoiceWatafa };
+            int[] available = new int[candidates.Length];
+            int availableCount = 0;
+            foreach (int candidate in candidates)
+            {
+                if (candidate < clips.Length && clips[candidate] != null)
+                    available[availableCount++] = candidate;
+            }
+
+            if (availableCount == 0)
+                return;
+
+            int clipIndex = available[_random.Next(availableCount)];
+            AudioClip clip = clips[clipIndex];
+            PlayAnimationClientRpc("Talk");
+            _talkAnimationEndsAt = Time.time + Mathf.Clamp(clip.length, 0.65f, 4.5f);
+            PlayVoiceClientRpc(clipIndex);
         }
 
         private float RandomSeconds(float minimum, float maximum)
