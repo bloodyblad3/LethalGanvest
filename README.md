@@ -63,18 +63,23 @@ The generated Blender scene now includes the accepted v12 idle gesture and new e
 
 On startup, the plugin checks `[Chainloader] HideManagerGameObject` in `BepInEx/config/BepInEx.cfg`. If the value is `false`, it creates a one-time `.ganvest-backup` copy and changes only that value to `true`; if already `true`, the config is not rewritten. Because BepInEx reads this setting before loading plugins, the game must be restarted once after the automatic change.
 
-The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly four shovel contacts, does not damage players directly, occasionally stuns for 0.8 seconds (12-second per-player cooldown), and summons up to three networked Pepe minions. Each Pepe deals 8 damage every 2 seconds, survives three shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe every 25 seconds; a rare 20% special summon produces three when all slots are free.
+The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly four shovel contacts and does not deal direct damage. His close-range stun lasts **1.6 seconds by default** (12-second per-player cooldown); each successful stun has a **10% default chance** to apply the game's limp/critical-injury state until the player dies or the crew returns to orbit.
 
-BepInEx config keys include `Spawning/Rarity`, `Behaviour/AggressionChance`, `Behaviour/DanceChance`, `Behaviour/WalkSpeed`, `Behaviour/RunSpeed`, `Minions/SummonCooldown`, `Minions/MaxActivePepe`, `Combat/StunDuration`, `Combat/StunCooldown`, and `Audio/VoiceVolume`. The Animator Controller keeps the existing locomotion/death setup and adds triggers `Observe`, `Summon`, `Talk`, and `Stun`. Run `Ganvest Company > Update Animator for 0.3.0` after importing the v13 FBX.
+Ganvest summons up to three networked Pepe. Each Pepe deals **12 damage by default** every 2 seconds, survives three shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe; the special tongue-twister summon now has a **50% default chance on every summon attempt with at least one free Pepe slot**, spawning up to three according to available capacity. The server log records each special-summon roll to make testing easier.
+
+BepInEx config keys include `Spawning/Rarity`, `Behaviour/AggressionChance`, `Behaviour/DanceChance`, `Behaviour/WalkSpeed`, `Behaviour/RunSpeed`, `Minions/SummonCooldown`, `Minions/MaxActivePepe`, `Minions/SpecialSummonChancePercent`, `Minions/PepeAttackDamage`, `Combat/StunDuration`, `Combat/StunCooldown`, `Combat/LegBreakChancePercent`, `Audio/PepeSoundVolume`, and `Audio/VoiceVolume`. With LethalConfig installed, these values appear in its in-game configuration menu; combat values are read when the next eligible action occurs. The host's combat settings determine authoritative enemy/minion behavior.
+
+Pepe have generated spatial sounds for spawning, biting and being hit; these sounds are synthesized at runtime and need no additional WAV assets or Unity AssetBundle changes. The Animator Controller keeps the existing locomotion/death setup and adds triggers `Observe`, `Summon`, `Talk`, and `Stun`. Run `Ganvest Company > Update Animator for 0.3.0` after importing the v13 FBX.
 
 ## Voice assets
 
-The runtime voice bank expects `fa.wav`, `pepe.wav`, `sheine.wav`, `watafa.wav`, `tongue_twister.wav`, and `random_phrases.wav` in `Audio/`. The last file is split at quiet gaps and individual phrases are selected randomly. No WAV binaries are in the repository yet; see [`Audio/README.md`](Audio/README.md) for exact format and filenames.
+The runtime voice bank uses the six filenames supplied for this release: `fa.wav`, `pepe.wav`, `shneine.wav`, `watafa.wav`, `ehal-pepe-rmx.wav`, and `koko-shneine-pepe.wav`. The special track is played during the 50%-chance special Pepe summon. The complete `koko-shneine-pepe.wav` recording remains one intact 9.7-second voice line and is never split at pauses. See [`Audio/README.md`](Audio/README.md) for format and validation details.
 
 ## Game / Unity requirements
 
 - Lethal Company.
 - BepInExPack, HookGenPatcher, and LethalLib (for the custom enemy registration workflow).
+- LethalConfig 1.4.6 for the in-game configuration menu.
 - .NET SDK for the plugin build.
 - **Unity 2022.3.9f1** for the AssetBundle workflow, as specified in the current Lethal Company Modding Wiki custom-enemy guide. Install it from Unity Hub → Installs → Install Editor → Archive, or use <https://unity.com/releases/editor/whats-new/2022.3.9f1>.
 - **Blender 5.3.1** (the version used for the current local art workflow) for the editable art scene, rig, animation actions, and FBX export.
@@ -102,10 +107,12 @@ BepInEx/plugins/GanvestCompany/
 ├── GanvestCompany.dll
 ├── ganvestcompany
 └── Audio/
+    ├── fa.wav
     ├── pepe.wav
     ├── shneine.wav
-    ├── fa.wav
-    └── ehali_pepe.wav  (optional)
+    ├── watafa.wav
+    ├── ehal-pepe-rmx.wav
+    └── koko-shneine-pepe.wav
 ```
 
 ## Build on Windows
