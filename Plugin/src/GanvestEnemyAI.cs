@@ -288,7 +288,7 @@ namespace GanvestCompany
                 return;
 
             ulong clientId = target.playerClientId;
-            float cooldown = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareCooldown, 90f), 30f, 300f);
+            float cooldown = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareCooldown, 30f), 30f, 300f);
             JumpscareCooldowns[clientId] = Time.time + cooldown;
 
             JumpscareClientRpc(clientId, new ClientRpcParams
@@ -654,7 +654,7 @@ namespace GanvestCompany
                 return;
 
             float delay = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareDelay, 0.25f), 0f, 2f);
-            float volume = Mathf.Clamp01(ConfigValue(GanvestPlugin.JumpscareVolume, 0.35f));
+            float volume = Mathf.Clamp01(ConfigValue(GanvestPlugin.JumpscareVolume, 1f));
             GanvestRuntimeHost.PlayJumpscare(delay, volume);
         }
 
