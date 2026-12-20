@@ -13,7 +13,7 @@ $manifest = Join-Path $root 'Thunderstore\manifest.json'
 $readme = Join-Path $root 'Thunderstore\README.md'
 $changelog = Join-Path $root 'CHANGELOG.md'
 $iconSource = Join-Path $root 'Art\Blender\Ganvest_Cursed_Preview.png'
-$requiredAudio = @('fa.wav', 'pepe.wav', 'sheine.wav', 'watafa.wav', 'tongue_twister.wav', 'random_phrases.wav')
+$requiredAudio = @('fa.wav', 'pepe.wav', 'shneine.wav', 'watafa.wav', 'ehal-pepe-rmx.wav', 'koko-shneine-pepe.wav')
 
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $root 'dist' }
 foreach ($path in @($releaseDll, $bundle, $manifest, $readme, $changelog, $iconSource)) {
