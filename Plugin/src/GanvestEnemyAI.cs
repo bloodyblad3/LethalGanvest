@@ -324,7 +324,7 @@ namespace GanvestCompany
                 if (!_reportedMissingPepePrefab)
                 {
                     _reportedMissingPepePrefab = true;
-                    PluginLog("Pepe prefab is missing from the AssetBundle; minion summoning is disabled.");
+                    PluginLog("Pepe prefab runtime reference is null at summon time. Check the active Ganvest DLL path and plugin lifecycle diagnostics; this is not a NavMesh failure.");
                 }
                 _nextSummonAt = Time.time + 8f;
                 return;
@@ -361,8 +361,15 @@ namespace GanvestCompany
 
         private void SpawnPepeGroup(int requestedCount)
         {
-            if (!IsOwner || GanvestPlugin.PepePrefab == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+            if (!IsOwner || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
                 return;
+
+            GameObject? pepePrefab = GanvestPlugin.PepePrefab;
+            if (pepePrefab == null)
+            {
+                PluginLog("Pepe prefab runtime reference was lost before the spawn phase; no minions were created.");
+                return;
+            }
 
             int limit = ConfiguredPepeLimit();
             int actualCount = GanvestPepeAI.ReserveSpawnSlots(Mathf.Max(0, requestedCount), limit);
@@ -392,7 +399,7 @@ namespace GanvestCompany
                 NetworkObject? networkObject = null;
                 try
                 {
-                    pepe = Instantiate(GanvestPlugin.PepePrefab, spawnPosition, Quaternion.Euler(0f, angle, 0f));
+                    pepe = Instantiate(pepePrefab, spawnPosition, Quaternion.Euler(0f, angle, 0f));
                     networkObject = pepe.GetComponent<NetworkObject>();
                     GanvestPepeAI? pepeAI = pepe.GetComponent<GanvestPepeAI>();
                     if (networkObject == null || pepeAI == null)
