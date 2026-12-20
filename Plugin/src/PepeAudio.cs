@@ -15,13 +15,13 @@ namespace GanvestCompany
         private static AudioClip? _hitClip;
 
         internal static AudioClip SpawnClip =>
-            _spawnClip ?? (_spawnClip = CreateChirp("Pepe_Spawn", 0.24f, 720f, 1320f, 0.055f, 0.07f, 11));
+            _spawnClip ?? (_spawnClip = CreateChirp("Pepe_Spawn", 0.24f, 720f, 1320f, 0.24f, 0.10f, 11));
 
         internal static AudioClip BiteClip =>
-            _biteClip ?? (_biteClip = CreateChirp("Pepe_Bite", 0.14f, 1450f, 420f, 0.10f, 0.24f, 23));
+            _biteClip ?? (_biteClip = CreateChirp("Pepe_Bite", 0.14f, 1450f, 420f, 0.32f, 0.24f, 23));
 
         internal static AudioClip HitClip =>
-            _hitClip ?? (_hitClip = CreateChirp("Pepe_Hit", 0.19f, 980f, 300f, 0.075f, 0.16f, 37));
+            _hitClip ?? (_hitClip = CreateChirp("Pepe_Hit", 0.19f, 980f, 300f, 0.28f, 0.16f, 37));
 
         private static AudioClip CreateChirp(
             string clipName,
