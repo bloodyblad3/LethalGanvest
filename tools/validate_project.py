@@ -140,7 +140,7 @@ if "DamagePlayer(" in ai_code:
 pepe = (ROOT / "Plugin/src/GanvestPepeAI.cs").read_text(encoding="utf-8")
 for token in [
     "NetworkBehaviour, IHittable",
-    "bool IHittable.Hit(int force, Vector3 hitDirection, PlayerControllerB playerWhoHit, bool playHitSFX)",
+    "bool IHittable.Hit(int force, Vector3 hitDirection, PlayerControllerB playerWhoHit, bool playHitSFX, int hitID)",
     "[ServerRpc(RequireOwnership = false)]",
     "DamagePlayer(AttackDamage)",
     "ApplyHitServerRpc",
