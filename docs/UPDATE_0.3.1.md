@@ -4,9 +4,18 @@
 
 This patch changes C# source and adds Unity/Blender editor tools. It does **not** contain a compiled DLL, game-specific AssetBundle, or voice recordings. Build those locally with the exact Lethal Company installation and Unity Editor used by the project.
 
-## 1. Apply the patch
+## 1. Update the local project
 
-Run the included `Apply-Ganvest0.3.0.ps1` with the existing project path. It creates a timestamped backup before replacing any files. Close Lethal Company and Unity first.
+Close Lethal Company and Unity. In PowerShell:
+
+```powershell
+cd D:\\LethalMods\\GanvestCompany
+git fetch origin
+git switch fix/pepe-prefab-runtime-reference
+git pull --ff-only
+```
+
+Check `git status --short` first and preserve any local edits you have not committed. The new runtime host is plugin-scoped: leave BepInEx's global `[Chainloader] HideManagerGameObject = false` setting unchanged.
 
 ## 2. Generate the v13 rigged model
 
