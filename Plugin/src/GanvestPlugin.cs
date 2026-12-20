@@ -89,18 +89,42 @@ namespace GanvestCompany
         private static void InitializeNetcodePatcher()
         {
             // Required by UnityNetcodePatcher before NetworkPrefabs.RegisterNetworkPrefab.
-            Assembly assembly = Assembly.GetExecutingAssembly();
-            foreach (Type type in assembly.GetTypes())
+            try
             {
-                MethodInfo[] methods = type.GetMethods(
-                    BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-                foreach (MethodInfo method in methods)
+                Assembly assembly = Assembly.GetExecutingAssembly();
+                foreach (Type type in assembly.GetTypes())
                 {
-                    object[] attributes = method.GetCustomAttributes(
-                        typeof(RuntimeInitializeOnLoadMethodAttribute), false);
-                    if (attributes.Length > 0)
-                        method.Invoke(null, null);
+                    MethodInfo[] methods = type.GetMethods(
+                        BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+                    foreach (MethodInfo method in methods)
+                    {
+                        if (!method.IsStatic || method.GetParameters().Length != 0)
+                            continue;
+
+                        if (!method.IsDefined(typeof(RuntimeInitializeOnLoadMethodAttribute), false))
+                            continue;
+
+                        try
+                        {
+                            method.Invoke(null, null);
+                        }
+                        catch (TargetInvocationException exception)
+                        {
+                            Exception cause = exception.InnerException ?? exception;
+                            LoggerInstance?.LogError(
+                                $"NetcodePatcher initialization method '{type.FullName}.{method.Name}' failed: {cause.Message}");
+                        }
+                        catch (Exception exception)
+                        {
+                            LoggerInstance?.LogError(
+                                $"Could not invoke NetcodePatcher initialization method '{type.FullName}.{method.Name}': {exception.Message}");
+                        }
+                    }
                 }
+            }
+            catch (Exception exception)
+            {
+                LoggerInstance?.LogError("Could not enumerate NetcodePatcher initialization methods: " + exception.Message);
             }
         }
 
