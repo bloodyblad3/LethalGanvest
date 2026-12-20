@@ -88,7 +88,7 @@ namespace GanvestCompany
             try
             {
                 string original = File.ReadAllText(configPath);
-                string[] lines = original.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+                string[] lines = original.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
                 int sectionStart = -1;
                 int sectionEnd = lines.Length;
 
@@ -138,7 +138,7 @@ namespace GanvestCompany
 
                         lines[i] = System.Text.RegularExpressions.Regex.Replace(
                             lines[i],
-                            @"(HideManagerGameObject\\s*=\\s*)false",
+                            @"(HideManagerGameObject\s*=\s*)false",
                             "$1true",
                             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                         WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, lines));
