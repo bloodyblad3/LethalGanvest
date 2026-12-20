@@ -205,6 +205,18 @@ for token in (
 for token in ("EnsureBepInExManagerHidden", "HideManagerGameObject", "BepInEx.cfg", "WriteBepInExConfigSafely"):
     if token in plugin:
         errors.append(f"Plugin must not mutate global BepInEx configuration: {token}")
+for token in (
+    "AcceptableValueRange<int>(0, 1000)",
+    "AcceptableValueRange<float>(0f, 1f)",
+    "AcceptableValueRange<float>(0.5f, 10f)",
+    "AcceptableValueRange<float>(0.5f, 15f)",
+    "AcceptableValueRange<int>(1, 3)",
+    "AcceptableValueRange<float>(0.3f, 4f)",
+    "AcceptableValueRange<int>(0, 100)",
+    "AcceptableValueRange<int>(1, 50)",
+):
+    if token not in plugin:
+        errors.append(f"Plugin config is missing an explicit acceptable value range: {token}")
 if "method.Invoke(null, null)" not in plugin or "!method.IsStatic" not in plugin or "method.GetParameters().Length != 0" not in plugin:
     errors.append("NetcodePatcher reflection must invoke only static, zero-argument initialization methods")
 if "TargetInvocationException" not in plugin:
@@ -286,11 +298,15 @@ if "$changelog" in packager or "CHANGELOG.md" in packager:
 if "Audio\\$name" not in packager:
     errors.append("Thunderstore packager must copy all six WAV files into the plugin Audio folder")
 
+# Root README must not link to development-only directories removed from the release repository.
+root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+for stale_reference in ("docs/", "Art/", "References/"):
+    if stale_reference in root_readme:
+        errors.append(f"Root README still references removed development material: {stale_reference}")
+
 # The local release license is not inferred from the upstream template license.
 if not (ROOT / "LICENSE").is_file():
     notes.append("No root LICENSE exists; project owner must choose and confirm a license for original Ganvest Company material")
-if "BepInEx-BepInExPack-5.4.2100" not in manifest.get("dependencies", []) or "Evaisa-LethalLib-1.2.0" not in manifest.get("dependencies", []):
-    pass
 
 if errors:
     print("FAILED")
