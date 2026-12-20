@@ -292,7 +292,7 @@ for token in ("2022.3.9f1", "git lfs pull", "Build Windows AssetBundle", "Assets
 # Project branding is separate from the retained BepInEx / assembly identifiers.
 if manifest.get("name") != "LethalGanvest":
     errors.append("Thunderstore package identifier must be LethalGanvest")
-if "<Product>Lethal Ganvest</Product>" not in csproj_text:
+if "<Product>Lethal Ganvest</Product>" not in project.read_text(encoding="utf-8"):
     errors.append("Plugin project Product metadata must identify Lethal Ganvest")
 project_settings = (ROOT / "UnityProject/ProjectSettings/ProjectSettings.asset").read_text(encoding="utf-8")
 for token in ("productName: Lethal Ganvest", "projectName: Lethal Ganvest"):
