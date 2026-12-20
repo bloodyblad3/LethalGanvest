@@ -72,7 +72,7 @@
 1. Run Blender 4.5 LTS script; inspect and refine mesh weights/actions; produce FBX and `.blend`.
 2. Use the MIT `LC-ExampleEnemy` Unity project to create the real prefab and `EnemyType` ScriptableObject. Preserve the required network, navigation, collision, scan and map components.
 3. Build Windows AssetBundle with Unity 2022.3.9f1.
-4. Supply six original or licensed 16-bit PCM WAV files: `fa.wav`, `pepe.wav`, `sheine.wav`, `watafa.wav`, `tongue_twister.wav`, and `random_phrases.wav`.
+4. Supply six original or licensed 16-bit PCM WAV files: `fa.wav`, `pepe.wav`, `shneine.wav`, `watafa.wav`, `ehal-pepe-rmx.wav`, and `koko-shneine-pepe.wav`.
 5. Build the DLL with the installed game libraries, confirm NetcodePatcher success, load in Lethal Company, and complete the two-player test plan.
 
 The project is still a development prototype and is not an installable release. The current execution environment does not contain Blender, .NET SDK, Unity Editor, Lethal Company game assemblies, or the game itself, so those release blockers cannot honestly be marked as complete here.
