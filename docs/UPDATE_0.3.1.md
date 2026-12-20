@@ -73,7 +73,7 @@ Place all six recordings in `Audio` before Release so the build script copies th
 - `sheine.wav` — observation / returning to wandering.
 - `watafa.wav` — close-range stun.
 - `tongue_twister.wav` — rare special triple-Pepe summon.
-- `random_phrases.wav` — a compilation of Ganvest phrases. Runtime automatically splits it at quiet gaps (leave at least about 0.2s between phrases) and randomly selects a segment for ambient chatter.
+- `koko-shneine-pepe.wav` — one complete ambient voice line containing Pepe, Shneine, fa, watafa and watafo. Current 0.4.0 runtime plays the entire recording intact; pauses are not used to split it.
 
 Use signed 16-bit PCM, 44.1 kHz, mono or stereo. Legacy aliases `shene.wav`, `shneine.wav` and `ehali_pepe.wav` are accepted for the sheine and tongue-twister slots. Use only recordings you own or have permission to redistribute.
 
