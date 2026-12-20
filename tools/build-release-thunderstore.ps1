@@ -50,7 +50,7 @@ Write-Host "Deploy to:    $PluginsDir"
 Write-Host ''
 
 $audioDir = Join-Path $projectRoot 'Audio'
-$requiredAudio = @('fa.wav', 'pepe.wav', 'sheine.wav', 'watafa.wav', 'tongue_twister.wav', 'random_phrases.wav')
+$requiredAudio = @('fa.wav', 'pepe.wav', 'shneine.wav', 'watafa.wav', 'ehal-pepe-rmx.wav', 'koko-shneine-pepe.wav')
 foreach ($name in $requiredAudio) {
     if (!(Test-Path -LiteralPath (Join-Path $audioDir $name) -PathType Leaf)) {
         throw "Required Ganvest voice file is missing: Audio\\$name. Add all six WAV recordings before making a release."
