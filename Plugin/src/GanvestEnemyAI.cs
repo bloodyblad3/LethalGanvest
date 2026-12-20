@@ -510,8 +510,9 @@ namespace GanvestCompany
 
         private IEnumerator PlayEscapeWhispers(PlayerControllerB player)
         {
-            if ((GanvestPlugin.VoiceClips == null || GanvestPlugin.VoiceClips.Length == 0) &&
-                (GanvestPlugin.RandomPhraseClips == null || GanvestPlugin.RandomPhraseClips.Length == 0))
+            // Escape whispers use the four short callouts only. The ambient
+            // koko-shneine-pepe recording stays intact and is never chopped up here.
+            if (GanvestPlugin.VoiceClips == null || GanvestPlugin.VoiceClips.Length == 0)
                 yield break;
 
             GameObject whisperObject = new GameObject("GanvestWhisperAudio");
@@ -569,10 +570,7 @@ namespace GanvestCompany
                     return clips[candidate];
             }
 
-            AudioClip[] phrases = GanvestPlugin.RandomPhraseClips;
-            return phrases != null && phrases.Length > 0
-                ? phrases[_random.Next(phrases.Length)]
-                : null;
+            return null;
         }
 
         private void TickDancing()
