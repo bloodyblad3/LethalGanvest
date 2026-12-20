@@ -97,3 +97,10 @@ Do not call the mod complete or publish a release until the actual DLL builds, t
 - [ ] Test at least two clients: only one bite damage event is applied per attack and sounds/injuries are not duplicated.
 
 - [ ] Despawn and recreate Ganvest multiple times on the same map; confirm each instance gets an independent random stream and special-summon rolls do not repeat deterministically.
+
+## Upcoming spawn-weight balance check
+
+- [ ] Confirm a fresh config uses `Spawning/Rarity = 60` (relative weight, not a percentage).
+- [ ] For an existing profile, confirm its persisted `Rarity` value is updated to `60` manually; BepInEx does not overwrite an existing saved value when a code default changes.
+- [ ] Compare Ganvest sightings across several moons against vanilla indoor enemies; exact chance will vary with each moon's enemy pool.
+- [ ] Confirm no more than two Ganvest can spawn in one day because `GanvestEnemyType.MaxCount` remains `2`.
