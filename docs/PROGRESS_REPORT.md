@@ -93,3 +93,13 @@ The project is still a development prototype and is not an installable release. 
 - The plugin checks `BepInEx.cfg` at startup and safely enables `[Chainloader] HideManagerGameObject` only when it is false. This is persisted for the next game launch.
 - The six WAV slots are integrated: four event callouts, the special-summon tongue twister, and one complete ambient voice recording played intact.
 - A Thunderstore manifest and ZIP packaging script are included. The six user-owned WAV binaries, local patched DLL and Unity AssetBundle are still required before the package can be generated and published.
+
+
+## 0.4.0 combat/audio balance update
+
+- The tongue-twister summon now rolls on every summon attempt with at least one free Pepe slot (50% default chance) and uses up to three available slots.
+- Default Ganvest stun duration is 1.6 seconds; each successful stun has a 10% default chance to apply the native limp injury until death/revive or return to orbit.
+- Pepe bite damage is 12 by default.
+- Pepe spawn, bite and shovel-hit sounds are synthesized locally at runtime and spatialized; no extra WAVs or AssetBundle rebuild are required for these procedural effects.
+- BepInEx settings are exposed through LethalConfig, included as a Thunderstore dependency.
+- Actual in-game and multiplayer verification remains required for injury replication, config UI and audio playback.
