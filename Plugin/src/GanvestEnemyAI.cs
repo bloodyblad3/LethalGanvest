@@ -80,6 +80,7 @@ namespace GanvestCompany
         private const int VoiceTongueTwister = 4;
 
         private static readonly Dictionary<ulong, float> StunCooldowns = new Dictionary<ulong, float>();
+        private static readonly Dictionary<ulong, float> JumpscareCooldowns = new Dictionary<ulong, float>();
         private System.Random _random = new System.Random(1);
         private System.Random _jumpscareRandom = new System.Random();
         private AudioSource? _voiceSource;
@@ -244,6 +245,8 @@ namespace GanvestCompany
             if (isEnemyDead || !IsServer || !IsOwner || StartOfRound.Instance == null || StartOfRound.Instance.allPlayersDead)
                 return;
 
+            TickJumpscareScheduler();
+
             if (_isObserving)
             {
                 TickObserving();
@@ -267,6 +270,33 @@ namespace GanvestCompany
             }
         }
 
+        private void TickJumpscareScheduler()
+        {
+            if (!IsServer || !IsOwner || !IsSpawned || isEnemyDead)
+                return;
+
+            if (Time.time < _nextJumpscareCheckAt)
+                return;
+
+            _nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();
+
+            if (GanvestPlugin.EnableJumpscare == null || !GanvestPlugin.EnableJumpscare.Value)
+                return;
+
+            PlayerControllerB? target = SelectNearbyJumpscareTarget();
+            if (target == null || _jumpscareRandom.NextDouble() >= JumpscareChance)
+                return;
+
+            ulong clientId = target.playerClientId;
+            float cooldown = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareCooldown, 90f), 30f, 300f);
+            JumpscareCooldowns[clientId] = Time.time + cooldown;
+
+            JumpscareClientRpc(clientId, new ClientRpcParams
+            {
+                Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }
+            });
+        }
+
         private PlayerControllerB? SelectNearbyJumpscareTarget()
         {
             StartOfRound? round = StartOfRound.Instance;
@@ -279,6 +309,9 @@ namespace GanvestCompany
             foreach (PlayerControllerB player in round.allPlayerScripts)
             {
                 if (!IsValidTarget(player))
+                    continue;
+
+                if (JumpscareCooldowns.TryGetValue(player.playerClientId, out float readyAt) && Time.time < readyAt)
                     continue;
 
                 if ((player.transform.position - transform.position).sqrMagnitude > maximumDistanceSquared)
