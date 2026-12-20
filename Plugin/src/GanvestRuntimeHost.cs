@@ -78,7 +78,7 @@ namespace GanvestCompany
             _logger = logger;
             _pluginDirectory = Path.GetDirectoryName(pluginAssemblyPath) ?? Paths.PluginPath;
 
-            logger.LogInfo($"Started isolated persistent runtime host (instance {GetInstanceID()}). BepInEx HideManagerGameObject does not need to be changed for Ganvest.");
+            logger.LogInfo($"Started isolated persistent runtime host (instance {GetInstanceID()}).");
 
             StartCoroutine(LoadVoiceClips());
             RegisterEnemyFromBundle();
