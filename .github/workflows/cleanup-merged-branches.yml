@@ -1,0 +1,62 @@
+name: One-time cleanup of merged branches
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/cleanup-merged-branches.yml
+
+permissions:
+  contents: write
+
+jobs:
+  delete-merged-branches:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete verified historical branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const branches = [
+              'balance/spawn-weight-0.4.1',
+              'feature/jumpscare',
+              'fix/pepe-prefab-runtime-reference',
+              'pre-cleanup',
+              'release/clean-up',
+              'release/0.4.0',
+            ];
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const failures = [];
+
+            for (const branch of branches) {
+              try {
+                const comparison = await github.rest.repos.compareCommits({
+                  owner,
+                  repo,
+                  base: 'main',
+                  head: branch,
+                });
+
+                if (comparison.data.ahead_by !== 0) {
+                  core.warning(`Keeping ${branch}: it has ${comparison.data.ahead_by} commit(s) not in main.`);
+                  continue;
+                }
+
+                await github.rest.git.deleteRef({
+                  owner,
+                  repo,
+                  ref: `heads/${branch}`,
+                });
+                core.info(`Deleted ${branch}: all of its commits are already contained in main.`);
+              } catch (error) {
+                failures.push(`${branch}: ${error.message}`);
+                core.error(`Could not delete ${branch}: ${error.message}`);
+              }
+            }
+
+            if (failures.length > 0) {
+              core.setFailed(`Branch cleanup incomplete:\n${failures.join('\n')}`);
+            }
