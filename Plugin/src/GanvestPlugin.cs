@@ -36,6 +36,10 @@ namespace GanvestCompany
         internal static ConfigEntry<int> PepeAttackDamage { get; private set; } = null!;
         internal static ConfigEntry<float> PepeSoundVolume { get; private set; } = null!;
         internal static ConfigEntry<float> VoiceVolume { get; private set; } = null!;
+        internal static ConfigEntry<bool> EnableJumpscare { get; private set; } = null!;
+        internal static ConfigEntry<float> JumpscareVolume { get; private set; } = null!;
+        internal static ConfigEntry<float> JumpscareDelay { get; private set; } = null!;
+        internal static ConfigEntry<float> JumpscareCooldown { get; private set; } = null!;
         internal static ManualLogSource LoggerInstance { get; private set; } = null!;
 
         private void Awake()
@@ -95,6 +99,17 @@ namespace GanvestCompany
             VoiceVolume = Config.Bind("Audio", "VoiceVolume", 0.95f,
                 new ConfigDescription("Spatial Ganvest voice clip volume (0-1).",
                     new AcceptableValueRange<float>(0f, 1f)));
+            EnableJumpscare = Config.Bind("Jumpscare", "Enabled", false,
+                "Enable rare local screen scares when Ganvest is nearby. The host controls whether events are scheduled.");
+            JumpscareVolume = Config.Bind("Jumpscare", "Volume", 0.35f,
+                new ConfigDescription("Local jumpscare voice volume (0-1).",
+                    new AcceptableValueRange<float>(0f, 1f)));
+            JumpscareDelay = Config.Bind("Jumpscare", "Delay", 0.25f,
+                new ConfigDescription("Local delay before the screen effect begins, in seconds (0-2).",
+                    new AcceptableValueRange<float>(0f, 2f)));
+            JumpscareCooldown = Config.Bind("Jumpscare", "Cooldown", 90f,
+                new ConfigDescription("Server-authoritative cooldown per player, in seconds (30-300).",
+                    new AcceptableValueRange<float>(30f, 300f)));
 
             GanvestRuntimeHost.Initialize(Info.Location, Logger);
         }
