@@ -168,6 +168,34 @@ for token in [
     if token not in plugin:
         errors.append(f"Plugin registration/config/audio loader is missing expected token: {token}")
 
+# Pepe's shared prefab reference must only be cleared by its owning plugin instance.
+for token in [
+    "private static GanvestPlugin? _activeInstance;",
+    "Duplicate {PluginName} component detected",
+    "from '{Info.Location}'",
+    "if (ReferenceEquals(_activeInstance, this))",
+]:
+    if token not in plugin:
+        errors.append(f"Plugin lifecycle guard is missing expected token: {token}")
+
+on_destroy_start = plugin.find("private void OnDestroy()")
+if on_destroy_start < 0:
+    errors.append("GanvestPlugin.OnDestroy() is missing")
+else:
+    on_destroy_source = plugin[on_destroy_start:]
+    owner_guard = on_destroy_source.find("if (ReferenceEquals(_activeInstance, this))")
+    shared_clear = on_destroy_source.find("PepePrefab = null;")
+    bundle_cleanup = on_destroy_source.find("if (_assetBundle != null)")
+    if owner_guard < 0 or not (owner_guard < shared_clear < bundle_cleanup):
+        errors.append("PepePrefab must be cleared only inside the active-instance OnDestroy guard")
+
+if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai:
+    errors.append("Pepe spawn phase must capture the static prefab reference once")
+if "Instantiate(pepePrefab," not in ai:
+    errors.append("Pepe spawn phase must instantiate from the captured prefab reference")
+if "Pepe prefab runtime reference is null at summon time" not in ai:
+    errors.append("Pepe summon diagnostic must identify a missing runtime reference, not a missing bundle asset")
+
 # Blender rig generator should include the existing idle gesture and new one-shot actions.
 blender_script = (ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py").read_text(encoding="utf-8")
 for token in [
