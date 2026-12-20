@@ -72,7 +72,9 @@ namespace GanvestCompany
             PluginLog("Ganvest health initialized: 4 shovel hits.");
 
             int mapSeed = StartOfRound.Instance != null ? StartOfRound.Instance.randomMapSeed : 1;
-            _random = new System.Random(unchecked((mapSeed * 397) ^ thisEnemyIndex));
+            int instanceSeed = unchecked((mapSeed * 397) ^ thisEnemyIndex ^ Guid.NewGuid().GetHashCode() ^ Environment.TickCount ^ Time.frameCount);
+            _random = new System.Random(instanceSeed);
+            PluginLog($"Ganvest random stream initialized for instance {thisEnemyIndex}.");
 
             _voiceSource = creatureVoice != null ? creatureVoice : GetComponent<AudioSource>();
             if (_voiceSource == null)
