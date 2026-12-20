@@ -145,6 +145,7 @@ for token in [
     "BeginDance()",
     "BeginObserve(",
     "BeginSummon()",
+    "Guid.NewGuid().GetHashCode()",
     "SpawnPepeGroup(",
     "StunPlayerClientRpc(",
     "ApplyLegBreakClientRpc(",
