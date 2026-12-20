@@ -3,9 +3,9 @@
 A Lethal Company custom-enemy mod: a cursed, punk-styled Ganvest-inspired pursuer in a black leather jacket. In version 0.4.0 he stalks and chases players, survives four shovel hits, briefly stuns without dealing direct damage, summons up to three attacking Pepe frogs, and uses a synchronized six-file voice bank.
 
 
-## Обновление 0.3.1
+## Обновление 0.4.0
 
-Подробная инструкция по применению development-патча, генерации Pepe prefab, обновлению Animator и сборке AssetBundle: [`docs/UPDATE_0.3.1.md`](docs/UPDATE_0.3.0.md).
+Подробная инструкция по применению development-патча, генерации Pepe prefab, обновлению Animator и сборке AssetBundle: [`CHANGELOG.md`](CHANGELOG.md) и [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
 
 ## Подробный гайд на русском
 
@@ -61,7 +61,9 @@ The generated Blender scene now includes the accepted v12 idle gesture and new e
 
 ## AI behaviour and config
 
-The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly four shovel contacts, does not damage players directly, occasionally stuns for 0.8 seconds (12-second per-player cooldown), and summons up to three networked Pepe minions. Each Pepe deals 8 damage every 2 seconds, survives four shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe every 25 seconds; a rare 20% special summon produces three when all slots are free.
+On startup, the plugin checks `[Chainloader] HideManagerGameObject` in `BepInEx/config/BepInEx.cfg`. If the value is `false`, it creates a one-time `.ganvest-backup` copy and changes only that value to `true`; if already `true`, the config is not rewritten. Because BepInEx reads this setting before loading plugins, the game must be restarted once after the automatic change.
+
+The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly four shovel contacts, does not damage players directly, occasionally stuns for 0.8 seconds (12-second per-player cooldown), and summons up to three networked Pepe minions. Each Pepe deals 8 damage every 2 seconds, survives three shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe every 25 seconds; a rare 20% special summon produces three when all slots are free.
 
 BepInEx config keys include `Spawning/Rarity`, `Behaviour/AggressionChance`, `Behaviour/DanceChance`, `Behaviour/WalkSpeed`, `Behaviour/RunSpeed`, `Minions/SummonCooldown`, `Minions/MaxActivePepe`, `Combat/StunDuration`, `Combat/StunCooldown`, and `Audio/VoiceVolume`. The Animator Controller keeps the existing locomotion/death setup and adds triggers `Observe`, `Summon`, `Talk`, and `Stun`. Run `Ganvest Company > Update Animator for 0.3.0` after importing the v13 FBX.
 
@@ -125,3 +127,14 @@ The script checks the game/BepInEx paths and AssetBundle, restores the pinned lo
 - WAV validation utility and a single-player / multiplayer release test plan.
 
 See [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) for the complete final verification checklist. Not performed: Blender execution, FBX export, .NET compilation, Unity import, AssetBundle build, or in-game multiplayer testing. Those require Blender, Unity 2022.3.9f1, a local Lethal Company installation, and the game libraries.
+
+
+## Build the Thunderstore package
+
+After the local Release build has produced a NetcodePatcher-processed DLL and Unity has built the Windows AssetBundle, place all six valid recordings in `Audio/` and run:
+
+```powershell
+.\\tools\\package-thunderstore.ps1 -Version 0.4.0
+```
+
+The packager creates `dist/bloodyblad3-GanvestCompany-0.4.0.zip` with the required Thunderstore manifest, generated 256×256 icon, README, plugin DLL, AssetBundle and six WAV files. Upload that ZIP to Thunderstore's Lethal Company community to publish it; it will then appear in Thunderstore Mod Manager's online list.
