@@ -20,7 +20,7 @@ namespace GanvestCompany
         private static GanvestPlugin? _activeInstance;
 
         internal static AudioClip[] VoiceClips { get; set; } = Array.Empty<AudioClip>();
-        internal static AudioClip[] RandomPhraseClips { get; set; } = Array.Empty<AudioClip>();
+        internal static AudioClip? AmbientVoiceClip { get; set; }
         internal static GameObject? PepePrefab { get; set; }
 
         internal static ConfigEntry<int> SpawnRarity { get; private set; } = null!;
