@@ -13,6 +13,14 @@
 - Thunderstore manifest and release packaging script for Thunderstore Mod Manager.
 - Strict release gate requiring all six valid PCM16 WAV recordings.
 
+### Combat and audio balance
+- Raised the default Ganvest stun duration from 0.8s to 1.6s (runtime configurable).
+- Raised Pepe bite damage from 8 to 12 (runtime configurable).
+- Added a 10% default chance for a successful Ganvest stun to apply the vanilla limp injury until death/revive or return to orbit.
+- Raised the special tongue-twister summon chance from 20% to 50% and removed the all-three-slots-free restriction; the special summon uses as many free slots as are available.
+- Added synthesized spatial Pepe spawn, bite and hit sounds without requiring extra WAV assets.
+- Added LethalConfig as a Thunderstore dependency so all BepInEx settings can be edited in-game.
+
 ### Release notes
 - The user must provide the six authorized recordings in Audio/ before packaging.
 - The Windows AssetBundle and NetcodePatcher-processed Release DLL must be built locally and verified in-game and in multiplayer before public upload.
