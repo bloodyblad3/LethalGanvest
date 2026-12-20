@@ -23,6 +23,7 @@ namespace GanvestCompany
         private const string BundleFileName = "ganvestcompany";
         private const string EnemyAssetName = "GanvestEnemyType";
         private const string PepePrefabAssetName = "assets/modassets/ganvestcompany/ganvestpepe.prefab";
+        private static GanvestPlugin? _activeInstance;
         private AssetBundle? _assetBundle;
 
         internal static AudioClip[] VoiceClips { get; private set; } = Array.Empty<AudioClip>();
@@ -41,9 +42,18 @@ namespace GanvestCompany
 
         private void Awake()
         {
+            if (_activeInstance != null && !ReferenceEquals(_activeInstance, this))
+            {
+                Logger.LogWarning($"Duplicate {PluginName} component detected. Active DLL: '{_activeInstance.Info.Location}'. Ignoring duplicate from '{Info.Location}'.");
+                enabled = false;
+                Destroy(this);
+                return;
+            }
+
+            _activeInstance = this;
             LoggerInstance = Logger;
+            Logger.LogInfo($"Loading {PluginName} v{PluginVersion} from '{Info.Location}' (instance {GetInstanceID()}).");
             InitializeNetcodePatcher();
-            Logger.LogInfo($"Loading {PluginName} v{PluginVersion}");
 
             SpawnRarity = Config.Bind("Spawning", "Rarity", 8,
                 "Spawn weight on supported indoor moons. Set to 0 to disable spawning.");
@@ -120,7 +130,7 @@ namespace GanvestCompany
             else
             {
                 LethalLib.Modules.NetworkPrefabs.RegisterNetworkPrefab(pepePrefab);
-                Logger.LogInfo("Pepe minion network prefab registered successfully.");
+                Logger.LogInfo($"Pepe minion network prefab registered successfully (plugin instance {GetInstanceID()}, prefab instance {pepePrefab.GetInstanceID()}).");
             }
 
             EnemyType enemyType = _assetBundle.LoadAsset<EnemyType>(EnemyAssetName);
@@ -214,7 +224,18 @@ namespace GanvestCompany
 
         private void OnDestroy()
         {
-            PepePrefab = null;
+            if (ReferenceEquals(_activeInstance, this))
+            {
+                _activeInstance = null;
+                PepePrefab = null;
+                VoiceClips = Array.Empty<AudioClip>();
+                Logger.LogInfo($"Ganvest plugin instance {GetInstanceID()} released its shared runtime references.");
+            }
+            else
+            {
+                Logger.LogInfo($"Ganvest plugin instance {GetInstanceID()} was destroyed without clearing shared state owned by another instance.");
+            }
+
             if (_assetBundle != null)
             {
                 _assetBundle.Unload(false);
