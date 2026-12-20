@@ -254,9 +254,9 @@ if "method.Invoke(null, null)" not in plugin or "!method.IsStatic" not in plugin
 if "TargetInvocationException" not in plugin:
     errors.append("NetcodePatcher reflection invocation must catch target exceptions")
 
-# Optional rare jumpscare configuration must remain disabled by default and bounded.
+# Rare jumpscare is enabled by default and all values remain bounded.
 for token in (
-    'Config.Bind("Jumpscare", "Enabled", false',
+    'Config.Bind("Jumpscare", "Enabled", true',
     'Config.Bind("Jumpscare", "Volume", 0.35f',
     'Config.Bind("Jumpscare", "Delay", 0.25f',
     'Config.Bind("Jumpscare", "Cooldown", 60f',
