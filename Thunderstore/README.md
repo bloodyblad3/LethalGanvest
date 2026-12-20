@@ -24,11 +24,11 @@ For multiplayer, every player should use the same mod version so enemy and Pepe 
 
 BepInEx settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig users can also edit these settings in its in-game menu. The old BepInEx GUID is deliberately retained so an update from the previous Ganvest Company build keeps its existing configuration.
 
-### Optional rare jumpscare
+### Rare jumpscare (enabled by default)
 
-The jumpscare is disabled by default. The host must enable `Jumpscare/Enabled` to schedule events; each client can independently leave it disabled to opt out locally. Ganvest checks every 25–35 seconds and has a 25% chance to scare one living player within 10 metres. A 60-second cooldown is shared per player across Ganvest instances.
+The host must have `Jumpscare/Enabled = true` to schedule events, and each client must also have it enabled to display the effect. Clients can opt out independently by setting it to `false`. Each Ganvest checks at random 25–35 second intervals. If a living player is within 10 metres and off cooldown, one player is selected and has a 25% chance of receiving the scare. A shared 60-second per-player cooldown applies across all Ganvest instances.
 
-The 60-second cooldown is the default for new installs. Existing BepInEx configs retain their saved value, so older profiles with `Jumpscare/Cooldown = 90` must change it to `60` manually. The effect uses a brief dark overlay, a stylized portrait and an existing short voice clip. There are no flashing lights, strobe effects or camera shake. The sound can be startling; use `Jumpscare/Volume` to lower it or leave the feature off.
+The selected player sees a brief dark overlay and a procedurally drawn portrait while an existing short Ganvest voice clip plays. The screen effect lasts about 0.64 seconds after the default 0.25-second delay. It does not deal damage, stun, lock controls, shake the camera, alter game speed, or flash/strobe. It stops if the player dies or the scene unloads. Lower `Jumpscare/Volume` to reduce the sound. Existing BepInEx profiles preserve saved values: set `Jumpscare/Enabled = true` manually if an older profile still has it set to `false`; older profiles with `Jumpscare/Cooldown = 90` can set it to `60` to use the new default.
 
 ## Compatibility
 
