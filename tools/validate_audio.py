@@ -11,7 +11,7 @@ AUDIO = ROOT / "Audio"
 REQUIRED = {
     "fa.wav": ("короткая реплика «фа»", 8.0),
     "pepe.wav": ("короткая реплика «пепе»", 8.0),
-    "shene.wav": ("короткая реплика «шене»", 8.0),
+    "sheine.wav": ("короткая реплика «шейне»", 8.0),
     "watafa.wav": ("короткая реплика «ватафа»", 8.0),
     "tongue_twister.wav": ("скороговорка для особого призыва трёх Pepe", 30.0),
     "random_phrases.wav": ("сборник случайных фраз; будет разбит по тишине", 180.0),
@@ -19,7 +19,8 @@ REQUIRED = {
 
 # The runtime loader accepts these older names as fallbacks for two clips.
 LEGACY_OPTIONAL = {
-    "shneine.wav": ("старое имя файла для реплики shene", 8.0),
+    "shene.wav": ("старое имя файла для sheine", 8.0),
+    "shneine.wav": ("старое имя файла для sheine", 8.0),
     "ehali_pepe.wav": ("старое имя файла для скороговорки", 30.0),
 }
 
