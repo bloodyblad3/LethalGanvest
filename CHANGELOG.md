@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1 - 2026-12-20 (development update)
+
+### Fixed
+- Decoupled Ganvest's AssetBundle, network prefab and WAV lifetime from the BepInEx Manager GameObject. A private `HideAndDontSave` + `DontDestroyOnLoad` runtime host now owns these resources, so Ganvest no longer requires changing the global `HideManagerGameObject` setting.
+- Set Ganvest's health to three shovel hits both in the prefab and at runtime; each shovel contact removes exactly one hit point regardless of the item's force value.
+
+### Added
+- Added four event callouts (`fa.wav`, `pepe.wav`, `shene.wav`, `watafa.wav`), a special-summon tongue twister (`tongue_twister.wav`), and a random phrase bank (`random_phrases.wav`).
+- Random phrase WAV files are automatically segmented at quiet gaps and selected randomly for ambient chatter.
+- Added validation for the six-file PCM16 WAV bank.
+
+### Important
+- The six WAV binaries have not yet been added to the connected repository. Place them in `Audio/` using the exact filenames in `Audio/README.md`; they will be copied by the normal Release build.
+- The new C# runtime host and health changes require a fresh Release DLL build. The updated Ganvest prefab should also be included in a rebuilt AssetBundle before final release testing.
+
 ## 0.3.0 - 2026-12-20 (development patch)
 
 ### Added
