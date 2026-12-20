@@ -26,11 +26,17 @@ namespace GanvestCompany.Editor
             EnsureFolder(RootFolder);
             EnsureFolder(MaterialFolder);
 
-            Material green = LoadOrCreateMaterial("Pepe_Green", new Color(0.15f, 0.63f, 0.20f));
-            Material belly = LoadOrCreateMaterial("Pepe_Belly", new Color(0.50f, 0.77f, 0.27f));
-            Material dark = LoadOrCreateMaterial("Pepe_Dark", new Color(0.025f, 0.045f, 0.025f));
-            Material white = LoadOrCreateMaterial("Pepe_Eyes", new Color(0.93f, 0.91f, 0.75f));
-            Material tongue = LoadOrCreateMaterial("Pepe_Tongue", new Color(0.72f, 0.12f, 0.24f));
+            // Lethal Company renders with HDRP. Standard/Built-in materials can
+            // load from an AssetBundle but remain invisible in the game.
+            Shader pepeShader = Shader.Find("HDRP/Lit");
+            if (pepeShader == null)
+                throw new IOException("HDRP/Lit shader is unavailable. Open the project with the Lethal Company HDRP template/packages before rebuilding Pepe.");
+
+            Material green = LoadOrCreateMaterial("Pepe_Green", new Color(0.15f, 0.63f, 0.20f), pepeShader);
+            Material belly = LoadOrCreateMaterial("Pepe_Belly", new Color(0.50f, 0.77f, 0.27f), pepeShader);
+            Material dark = LoadOrCreateMaterial("Pepe_Dark", new Color(0.025f, 0.045f, 0.025f), pepeShader);
+            Material white = LoadOrCreateMaterial("Pepe_Eyes", new Color(0.93f, 0.91f, 0.75f), pepeShader);
+            Material tongue = LoadOrCreateMaterial("Pepe_Tongue", new Color(0.72f, 0.12f, 0.24f), pepeShader);
 
             GameObject root = new GameObject("GanvestPepe");
             try
@@ -134,25 +140,28 @@ namespace GanvestCompany.Editor
                 AssetDatabase.CreateFolder(parent, name);
         }
 
-        private static Material LoadOrCreateMaterial(string name, Color color)
+        private static Material LoadOrCreateMaterial(string name, Color color, Shader shader)
         {
             string path = MaterialFolder + "/" + name + ".mat";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                Shader shader = Shader.Find("Standard") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("HDRP/Lit");
-                if (shader == null)
-                    throw new IOException("No supported shader found to create Pepe material '" + name + "'.");
-
                 material = new Material(shader);
                 AssetDatabase.CreateAsset(material, path);
             }
+            else if (material.shader != shader)
+            {
+                // Existing project materials were previously created with the
+                // Built-in Standard shader. Upgrade them in place to HDRP/Lit.
+                material.shader = shader;
+            }
 
-            material.color = color;
             if (material.HasProperty("_BaseColor"))
                 material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Color"))
                 material.SetColor("_Color", color);
+
+            material.renderQueue = -1;
             EditorUtility.SetDirty(material);
             return material;
         }
