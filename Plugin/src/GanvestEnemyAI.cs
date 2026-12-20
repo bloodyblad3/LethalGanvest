@@ -71,7 +71,7 @@ namespace GanvestCompany
         private const float JumpscareCheckMinInterval = 25f;
         private const float JumpscareCheckMaxInterval = 35f;
         private const float JumpscareRange = 10f;
-        private const double JumpscareChance = 0.25;
+        private const double JumpscareChance = 0.40;
 
         private const int VoiceFa = 0;
         private const int VoicePepe = 1;
