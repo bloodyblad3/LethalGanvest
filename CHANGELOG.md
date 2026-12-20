@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — spawn balance
+
+- Raised the default indoor spawn weight for Ganvest from 8 to 60. Rarity is a relative weight, not a fixed percentage; actual selection probability varies by moon and by the other enemies in its pool.
+- Kept `GanvestEnemyType.PowerLevel = 1` and `MaxCount = 2` as spawn guardrails.
+
 ## 0.4.0 - 2026-12-20
 
 ### Changed

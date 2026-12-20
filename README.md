@@ -49,7 +49,7 @@ The BepInEx configuration file remains `BepInEx/config/com.ganvestcompany.ganves
 
 | Setting | Default | Purpose |
 |---|---:|---|
-| `Spawning/Rarity` | 8 | Relative indoor spawn weight; 0 disables spawning |
+| `Spawning/Rarity` | 60 | Relative indoor spawn weight; 0 disables spawning |
 | `Behaviour/AggressionChance` | 0.68 | Chance to start hunting |
 | `Behaviour/DanceChance` | 0.10 | Chance to dance while wandering |
 | `Behaviour/WalkSpeed` | 2.6 | Wandering speed |
@@ -64,7 +64,9 @@ The BepInEx configuration file remains `BepInEx/config/com.ganvestcompany.ganves
 | `Audio/PepeSoundVolume` | 0.75 | Generated Pepe sound volume |
 | `Audio/VoiceVolume` | 0.95 | Ganvest voice volume |
 
-Existing BepInEx config values are preserved when defaults change. For consistent multiplayer behavior, change combat settings on the host.
+`Spawning/Rarity` is a relative weight in the indoor-enemy selection pool, not a fixed percentage. The default is 60; the actual selection probability depends on the moon and its other registered enemies. `GanvestEnemyType` retains `PowerLevel = 1` and `MaxCount = 2`, so this does not allow unlimited Ganvest spawns.
+
+Existing BepInEx config values are preserved when defaults change. Existing profiles that still have `Spawning/Rarity = 8` must change it to `60` manually to use the new default. For consistent multiplayer behavior, change combat settings on the host.
 
 ## Build from source (Windows)
 
