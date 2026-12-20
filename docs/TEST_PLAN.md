@@ -13,7 +13,7 @@ python tools/validate_audio.py --strict
 ```
 
 - `validate_project.py` checks project XML/tool manifest, source structure, AI/animation contracts, GLB dimensions/parts, OBJ/MTL link, Unity bundle naming, and Python syntax.
-- `validate_audio.py` checks the three expected WAV files for PCM 16-bit, 44.1 kHz, non-empty audio and short duration. Missing clips are expected until the user supplies recordings; `--strict` is intended for final packaging.
+- `validate_audio.py` checks the six expected WAV files for PCM 16-bit, 44.1 kHz, non-empty audio and short duration. Missing clips are expected until the user supplies recordings; `--strict` is required for final packaging.
 - A successful offline check does not establish that the C# plugin compiles or that the enemy works in-game.
 
 ## Local build checks
@@ -71,3 +71,14 @@ Do not call the mod complete or publish a release until the actual DLL builds, t
 - [ ] Escape whisper plays only for the escaped player.
 - [ ] The global three-Pepe cap is respected across multiple Ganvest instances.
 - [ ] No RPC, prefab-registration, or missing-asset errors appear in `LogOutput.log`.
+
+
+## 0.4.0 release checks
+
+- [ ] Install from the Thunderstore ZIP in a clean Thunderstore Mod Manager profile.
+- [ ] Confirm the first launch changes only `[Chainloader] HideManagerGameObject=false` to `true`, creates `BepInEx.cfg.ganvest-backup`, and logs that a restart is required.
+- [ ] Relaunch and verify the Chainloader setting is `true` and Ganvest remains active after scene changes.
+- [ ] Verify the scan node displays `Ganvest`.
+- [ ] Hit Ganvest with a shovel: the first three hits must leave it alive; the fourth must kill it.
+- [ ] Verify fa, pepe, sheine and watafa callouts; verify the tongue twister on a special triple summon; verify random_phrases.wav is split and used for ambient lines.
+- [ ] Test two players: all clients see/hear the same Ganvest and Pepe, and the four-hit counter is authoritative.
