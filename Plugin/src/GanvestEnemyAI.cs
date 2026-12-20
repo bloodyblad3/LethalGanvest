@@ -609,6 +609,23 @@ namespace GanvestCompany
         }
 
         [ClientRpc]
+        private void JumpscareClientRpc(ulong clientId, ClientRpcParams clientRpcParams = default)
+        {
+            if (GanvestPlugin.EnableJumpscare == null || !GanvestPlugin.EnableJumpscare.Value)
+                return;
+
+            PlayerControllerB? localPlayer = GameNetworkManager.Instance != null
+                ? GameNetworkManager.Instance.localPlayerController
+                : null;
+            if (localPlayer == null || localPlayer.playerClientId != clientId || localPlayer.isPlayerDead)
+                return;
+
+            float delay = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareDelay, 0.25f), 0f, 2f);
+            float volume = Mathf.Clamp01(ConfigValue(GanvestPlugin.JumpscareVolume, 0.35f));
+            GanvestRuntimeHost.PlayJumpscare(delay, volume);
+        }
+
+        [ClientRpc]
         private void StunPlayerClientRpc(ulong clientId, float duration, ClientRpcParams clientRpcParams = default)
         {
             PlayerControllerB? localPlayer = GameNetworkManager.Instance != null
