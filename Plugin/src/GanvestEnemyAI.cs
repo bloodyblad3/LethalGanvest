@@ -267,6 +267,32 @@ namespace GanvestCompany
             }
         }
 
+        private PlayerControllerB? SelectNearbyJumpscareTarget()
+        {
+            StartOfRound? round = StartOfRound.Instance;
+            if (round == null || round.allPlayersDead || round.allPlayerScripts == null)
+                return null;
+
+            List<PlayerControllerB> candidates = new List<PlayerControllerB>();
+            float maximumDistanceSquared = JumpscareRange * JumpscareRange;
+
+            foreach (PlayerControllerB player in round.allPlayerScripts)
+            {
+                if (!IsValidTarget(player))
+                    continue;
+
+                if ((player.transform.position - transform.position).sqrMagnitude > maximumDistanceSquared)
+                    continue;
+
+                candidates.Add(player);
+            }
+
+            if (candidates.Count == 0)
+                return null;
+
+            return candidates[_jumpscareRandom.Next(candidates.Count)];
+        }
+
         private void TickWandering()
         {
             if (agent != null)
