@@ -321,6 +321,18 @@ for name in audio_names:
 if "CreateAudioClip(\"Ganvest_AmbientVoice\"" not in runtime_host:
     errors.append("Runtime host must load the complete ambient WAV as one intact clip")
 
+# Jumpscare voice selection must favor Pepe 4/10 times and randomly choose
+# among the other short voice clips for the remaining 6/10 outcomes.
+for token in (
+    "JumpscarePepeVoiceClipIndex = 1;",
+    "JumpscareOtherVoiceClipIndices = { 0, 2, 3 };",
+    "UnityEngine.Random.Range(0, 10) < 4",
+    "UnityEngine.Random.Range(0, alternativeCount)",
+    "With the full voice bank this is exactly 4/10 Pepe and 6/10 other clips.",
+):
+    if token not in runtime_host:
+        errors.append(f"Jumpscare random voice distribution is missing: {token}")
+
 # The screen effect is strictly local presentation: no camera manipulation,
 # strobing, input lock, or gameplay time-scale changes.
 for token in (
