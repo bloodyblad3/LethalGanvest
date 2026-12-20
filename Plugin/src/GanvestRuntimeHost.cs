@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using BepInEx;
 using BepInEx.Logging;
@@ -186,48 +185,50 @@ namespace GanvestCompany
 
             GanvestPlugin.VoiceClips = loaded;
 
-            string? randomPhrasesPath = FindAudioFile(
+            string? ambientVoicePath = FindAudioFile(
                 audioDirectory,
                 new[] { "koko-shneine-pepe.wav", "random_phrases.wav" });
-            if (randomPhrasesPath != null)
+            if (ambientVoicePath != null)
             {
-                AudioClip[]? phrases = null;
+                AudioClip? ambientVoice = null;
                 string? error = null;
                 try
                 {
-                    WaveData wave = ReadPcm16Wave(randomPhrasesPath);
-                    phrases = CreatePhraseSegments(wave, "Ganvest_RandomPhrase");
+                    WaveData wave = ReadPcm16Wave(ambientVoicePath);
+                    // This recording is one complete spoken line. Keep every sample
+                    // in its original order; do not segment it at pauses.
+                    ambientVoice = CreateAudioClip("Ganvest_AmbientVoice", wave, 0, wave.FrameCount);
                 }
                 catch (Exception exception)
                 {
                     error = exception.Message;
                 }
 
-                if (phrases != null && phrases.Length > 0)
+                if (ambientVoice != null)
                 {
-                    GanvestPlugin.RandomPhraseClips = phrases;
-                    _logger?.LogInfo($"Loaded random Ganvest phrase bank: {phrases.Length} phrase segment(s) from {Path.GetFileName(randomPhrasesPath)}.");
+                    GanvestPlugin.AmbientVoiceClip = ambientVoice;
+                    _logger?.LogInfo($"Loaded complete Ganvest ambient voice recording: {Path.GetFileName(ambientVoicePath)} ({ambientVoice.length:0.00}s; no splitting).");
                 }
                 else
                 {
-                    GanvestPlugin.RandomPhraseClips = Array.Empty<AudioClip>();
-                    LogWarning($"Could not split {Path.GetFileName(randomPhrasesPath)}: {error ?? "no usable audio segments were found"}.");
+                    GanvestPlugin.AmbientVoiceClip = null;
+                    LogWarning($"Could not load {Path.GetFileName(ambientVoicePath)} as one complete recording: {error ?? "no usable audio data was found"}.");
                 }
             }
             else
             {
-                GanvestPlugin.RandomPhraseClips = Array.Empty<AudioClip>();
-                LogWarning($"Random phrase audio is missing. Expected koko-shneine-pepe.wav or random_phrases.wav in '{audioDirectory}'.");
+                GanvestPlugin.AmbientVoiceClip = null;
+                LogWarning($"Ambient voice recording is missing. Expected koko-shneine-pepe.wav or random_phrases.wav in '{audioDirectory}'.");
             }
 
             int loadedCount = 0;
             foreach (AudioClip clip in GanvestPlugin.VoiceClips)
                 if (clip != null) loadedCount++;
 
-            if (loadedCount == 0 && GanvestPlugin.RandomPhraseClips.Length == 0)
+            if (loadedCount == 0 && GanvestPlugin.AmbientVoiceClip == null)
                 LogWarning("No Ganvest voice clips were loaded. Ganvest will be silent until WAV files are installed.");
             else
-                _logger?.LogInfo($"Ganvest audio ready: {loadedCount}/{VoiceFileCandidates.Length} individual clips and {GanvestPlugin.RandomPhraseClips.Length} random phrase segment(s).");
+                _logger?.LogInfo($"Ganvest audio ready: {loadedCount}/{VoiceFileCandidates.Length} individual clips and {(GanvestPlugin.AmbientVoiceClip != null ? "one complete ambient recording" : "no ambient recording")}.");
         }
 
         private static string? FindAudioFile(string directory, string[] candidates)
@@ -328,88 +329,6 @@ namespace GanvestCompany
             }
         }
 
-        private static AudioClip[] CreatePhraseSegments(WaveData wave, string clipPrefix)
-        {
-            List<SampleRange> ranges = DetectPhraseRanges(wave);
-            if (ranges.Count == 0)
-                ranges.Add(new SampleRange(0, wave.FrameCount));
-
-            List<AudioClip> clips = new List<AudioClip>(ranges.Count);
-            for (int i = 0; i < ranges.Count; i++)
-            {
-                SampleRange range = ranges[i];
-                AudioClip clip = CreateAudioClip($"{clipPrefix}_{i + 1:00}", wave, range.StartFrame, range.EndFrame - range.StartFrame);
-                if (clip != null)
-                    clips.Add(clip);
-            }
-
-            return clips.ToArray();
-        }
-
-        private static List<SampleRange> DetectPhraseRanges(WaveData wave)
-        {
-            const float SilenceRmsThreshold = 0.010f;
-            int windowFrames = Math.Max(1, wave.SampleRate / 100);
-            int minimumSilenceFrames = Math.Max(windowFrames * 18, wave.SampleRate / 5);
-            int paddingFrames = Math.Max(1, wave.SampleRate / 40);
-            int minimumPhraseFrames = Math.Max(1, wave.SampleRate / 4);
-            List<SampleRange> ranges = new List<SampleRange>();
-
-            int phraseStart = -1;
-            int silenceStart = -1;
-
-            for (int windowStart = 0; windowStart < wave.FrameCount; windowStart += windowFrames)
-            {
-                int windowEnd = Math.Min(wave.FrameCount, windowStart + windowFrames);
-                double sumSquares = 0.0;
-                int valueCount = (windowEnd - windowStart) * wave.Channels;
-
-                for (int frame = windowStart; frame < windowEnd; frame++)
-                {
-                    int sampleStart = frame * wave.Channels;
-                    for (int channel = 0; channel < wave.Channels; channel++)
-                    {
-                        float sample = wave.Samples[sampleStart + channel];
-                        sumSquares += sample * sample;
-                    }
-                }
-
-                float rms = valueCount > 0 ? (float)Math.Sqrt(sumSquares / valueCount) : 0f;
-                if (rms >= SilenceRmsThreshold)
-                {
-                    if (phraseStart < 0)
-                        phraseStart = Math.Max(0, windowStart - paddingFrames);
-                    silenceStart = -1;
-                }
-                else if (phraseStart >= 0)
-                {
-                    if (silenceStart < 0)
-                        silenceStart = windowStart;
-
-                    if (windowEnd - silenceStart >= minimumSilenceFrames)
-                    {
-                        int phraseEnd = Math.Min(wave.FrameCount, silenceStart + paddingFrames);
-                        if (phraseEnd - phraseStart >= minimumPhraseFrames)
-                            ranges.Add(new SampleRange(phraseStart, phraseEnd));
-
-                        phraseStart = -1;
-                        silenceStart = -1;
-                    }
-                }
-            }
-
-            if (phraseStart >= 0)
-            {
-                int phraseEnd = silenceStart >= 0
-                    ? Math.Min(wave.FrameCount, silenceStart + paddingFrames)
-                    : wave.FrameCount;
-                if (phraseEnd - phraseStart >= minimumPhraseFrames)
-                    ranges.Add(new SampleRange(phraseStart, phraseEnd));
-            }
-
-            return ranges;
-        }
-
         private static AudioClip CreateAudioClip(string name, WaveData wave, int startFrame, int frameCount)
         {
             if (frameCount <= 0)
@@ -455,7 +374,7 @@ namespace GanvestCompany
 
             GanvestPlugin.PepePrefab = null;
             GanvestPlugin.VoiceClips = Array.Empty<AudioClip>();
-            GanvestPlugin.RandomPhraseClips = Array.Empty<AudioClip>();
+            GanvestPlugin.AmbientVoiceClip = null;
             _logger?.LogWarning("Ganvest isolated runtime host was destroyed; runtime references were released.");
         }
 
