@@ -113,7 +113,7 @@ namespace GanvestCompany
             }
             else
             {
-                NetworkPrefabs.RegisterNetworkPrefab(pepePrefab);
+                LethalLib.Modules.NetworkPrefabs.RegisterNetworkPrefab(pepePrefab);
                 _logger?.LogInfo($"Pepe minion network prefab registered successfully (runtime host {GetInstanceID()}, prefab instance {pepePrefab.GetInstanceID()}).");
             }
 
@@ -130,7 +130,7 @@ namespace GanvestCompany
                 return;
             }
 
-            NetworkPrefabs.RegisterNetworkPrefab(enemyType.enemyPrefab);
+            LethalLib.Modules.NetworkPrefabs.RegisterNetworkPrefab(enemyType.enemyPrefab);
             Enemies.RegisterEnemy(
                 enemyType,
                 Math.Max(0, GanvestPlugin.SpawnRarity.Value),
@@ -149,7 +149,7 @@ namespace GanvestCompany
 
             for (int index = 0; index < VoiceFileCandidates.Length; index++)
             {
-                string selectedPath = FindAudioFile(audioDirectory, VoiceFileCandidates[index]);
+                string? selectedPath = FindAudioFile(audioDirectory, VoiceFileCandidates[index]);
                 if (selectedPath == null)
                 {
                     LogWarning($"Voice clip is missing. Expected one of: {string.Join(", ", VoiceFileCandidates[index])} in '{audioDirectory}'.");
