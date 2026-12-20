@@ -99,8 +99,8 @@ namespace GanvestCompany
             VoiceVolume = Config.Bind("Audio", "VoiceVolume", 0.95f,
                 new ConfigDescription("Spatial Ganvest voice clip volume (0-1).",
                     new AcceptableValueRange<float>(0f, 1f)));
-            EnableJumpscare = Config.Bind("Jumpscare", "Enabled", false,
-                "Enable rare local screen scares when Ganvest is nearby. The host controls whether events are scheduled.");
+            EnableJumpscare = Config.Bind("Jumpscare", "Enabled", true,
+                "Enable rare local screen scares when Ganvest is nearby. The host controls scheduling; each client can opt out locally.");
             JumpscareVolume = Config.Bind("Jumpscare", "Volume", 0.35f,
                 new ConfigDescription("Local jumpscare voice volume (0-1).",
                     new AcceptableValueRange<float>(0f, 1f)));
