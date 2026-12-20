@@ -45,7 +45,7 @@ namespace GanvestCompany
                 return;
             }
 
-            GameObject runtimeObject = new GameObject("GanvestCompany_IsolatedRuntime");
+            GameObject runtimeObject = new GameObject("LethalGanvest_IsolatedRuntime");
             // This flag applies only to Ganvest's private host, never to the
             // shared BepInEx Manager GameObject or other plugins.
             runtimeObject.hideFlags = HideFlags.HideAndDontSave;

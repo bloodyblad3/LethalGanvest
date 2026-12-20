@@ -1,7 +1,5 @@
 using System;
 using System.Reflection;
-using System.IO;
-using System.Text;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -15,7 +13,7 @@ namespace GanvestCompany
     public sealed class GanvestPlugin : BaseUnityPlugin
     {
         public const string PluginGuid = "com.ganvestcompany.ganvestcompany";
-        public const string PluginName = "Ganvest Company";
+        public const string PluginName = "Lethal Ganvest";
         public const string PluginVersion = "0.4.0";
 
         private static GanvestPlugin? _activeInstance;
@@ -52,168 +50,95 @@ namespace GanvestCompany
 
             _activeInstance = this;
             LoggerInstance = Logger;
-            EnsureBepInExManagerHidden();
             Logger.LogInfo($"Loading {PluginName} v{PluginVersion} from '{Info.Location}' (plugin component {GetInstanceID()}).");
             InitializeNetcodePatcher();
 
             SpawnRarity = Config.Bind("Spawning", "Rarity", 8,
-                "Spawn weight on supported indoor moons. Set to 0 to disable spawning.");
+                new ConfigDescription("Spawn weight on supported indoor moons. Set to 0 to disable spawning.",
+                    new AcceptableValueRange<int>(0, 1000)));
             AggressionChance = Config.Bind("Behaviour", "AggressionChance", 0.68f,
-                "Chance (0-1) to begin hunting when a player is within detection range.");
+                new ConfigDescription("Chance (0-1) to begin hunting when a player is within detection range.",
+                    new AcceptableValueRange<float>(0f, 1f)));
             DanceChance = Config.Bind("Behaviour", "DanceChance", 0.10f,
-                "Chance (0-1) to dance during a wandering check when no player is nearby.");
+                new ConfigDescription("Chance (0-1) to dance during a wandering check when no player is nearby.",
+                    new AcceptableValueRange<float>(0f, 1f)));
             WalkSpeed = Config.Bind("Behaviour", "WalkSpeed", 2.6f,
-                "Movement speed while wandering.");
+                new ConfigDescription("Movement speed while wandering.",
+                    new AcceptableValueRange<float>(0.5f, 10f)));
             RunSpeed = Config.Bind("Behaviour", "RunSpeed", 5.5f,
-                "Movement speed while hunting.");
+                new ConfigDescription("Movement speed while hunting.",
+                    new AcceptableValueRange<float>(0.5f, 15f)));
             PepeSummonCooldown = Config.Bind("Minions", "SummonCooldown", 25f,
-                "Cooldown between Pepe summoning attempts in seconds.");
+                new ConfigDescription("Cooldown between Pepe summoning attempts in seconds.",
+                    new AcceptableValueRange<float>(5f, 180f)));
             PepeMaxActive = Config.Bind("Minions", "MaxActivePepe", 3,
-                "Maximum number of summoned Pepe minions alive at once (1-3).");
+                new ConfigDescription("Maximum number of summoned Pepe minions alive at once (1-3).",
+                    new AcceptableValueRange<int>(1, 3)));
             StunDuration = Config.Bind("Combat", "StunDuration", 1.6f,
-                "Movement lock duration when Ganvest stuns a player, in seconds (0.3-4.0).");
+                new ConfigDescription("Movement lock duration when Ganvest stuns a player, in seconds (0.3-4.0).",
+                    new AcceptableValueRange<float>(0.3f, 4f)));
             StunCooldown = Config.Bind("Combat", "StunCooldown", 12f,
-                "Per-player cooldown between Ganvest stuns in seconds.");
+                new ConfigDescription("Per-player cooldown between Ganvest stuns in seconds.",
+                    new AcceptableValueRange<float>(5f, 120f)));
             LegBreakChancePercent = Config.Bind("Combat", "LegBreakChancePercent", 10,
-                "Chance (0-100%) that a successful Ganvest stun causes a persistent limp until death/revive or return to orbit.");
+                new ConfigDescription("Chance (0-100%) that a successful Ganvest stun causes a persistent limp until death/revive or return to orbit.",
+                    new AcceptableValueRange<int>(0, 100)));
             SpecialSummonChancePercent = Config.Bind("Minions", "SpecialSummonChancePercent", 50,
-                "Chance (0-100%) for the tongue-twister summon on each summon attempt when at least one Pepe slot is free.");
+                new ConfigDescription("Chance (0-100%) for the tongue-twister summon on each summon attempt when at least one Pepe slot is free.",
+                    new AcceptableValueRange<int>(0, 100)));
             PepeAttackDamage = Config.Bind("Minions", "PepeAttackDamage", 12,
-                "Damage dealt by each Pepe bite (1-50).");
+                new ConfigDescription("Damage dealt by each Pepe bite (1-50).",
+                    new AcceptableValueRange<int>(1, 50)));
             PepeSoundVolume = Config.Bind("Audio", "PepeSoundVolume", 0.75f,
-                "Volume of Pepe's generated spawn, bite and hit sounds (0-1).");
+                new ConfigDescription("Volume of Pepe's generated spawn, bite and hit sounds (0-1).",
+                    new AcceptableValueRange<float>(0f, 1f)));
             VoiceVolume = Config.Bind("Audio", "VoiceVolume", 0.95f,
-                "Spatial Ganvest voice clip volume (0-1).");
+                new ConfigDescription("Spatial Ganvest voice clip volume (0-1).",
+                    new AcceptableValueRange<float>(0f, 1f)));
 
             GanvestRuntimeHost.Initialize(Info.Location, Logger);
         }
 
 
-        private void EnsureBepInExManagerHidden()
-        {
-            string configPath = Path.Combine(Paths.ConfigPath, "BepInEx.cfg");
-            if (!File.Exists(configPath))
-            {
-                Logger.LogWarning($"Could not verify HideManagerGameObject because BepInEx.cfg was not found: {configPath}");
-                return;
-            }
-
-            try
-            {
-                string original = File.ReadAllText(configPath);
-                string[] lines = original.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
-                int sectionStart = -1;
-                int sectionEnd = lines.Length;
-
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    string trimmed = lines[i].Trim();
-                    if (trimmed.Equals("[Chainloader]", StringComparison.OrdinalIgnoreCase))
-                    {
-                        sectionStart = i;
-                        for (int j = i + 1; j < lines.Length; j++)
-                        {
-                            string next = lines[j].Trim();
-                            if (next.StartsWith("[", StringComparison.Ordinal) && next.EndsWith("]", StringComparison.Ordinal))
-                            {
-                                sectionEnd = j;
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-
-                if (sectionStart >= 0)
-                {
-                    for (int i = sectionStart + 1; i < sectionEnd; i++)
-                    {
-                        string trimmed = lines[i].Trim();
-                        if (!trimmed.StartsWith("HideManagerGameObject", StringComparison.OrdinalIgnoreCase))
-                            continue;
-
-                        int equals = trimmed.IndexOf('=');
-                        if (equals < 0)
-                            continue;
-
-                        string value = trimmed.Substring(equals + 1).Split('#')[0].Trim();
-                        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
-                        {
-                            Logger.LogInfo("BepInEx Chainloader.HideManagerGameObject is already true; BepInEx.cfg was left untouched.");
-                            return;
-                        }
-
-                        if (!value.Equals("false", StringComparison.OrdinalIgnoreCase))
-                        {
-                            Logger.LogWarning($"HideManagerGameObject has an unrecognized value '{value}'. BepInEx.cfg was left untouched.");
-                            return;
-                        }
-
-                        lines[i] = System.Text.RegularExpressions.Regex.Replace(
-                            lines[i],
-                            @"(HideManagerGameObject\s*=\s*)false",
-                            "$1true",
-                            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                        WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, lines));
-                        Logger.LogWarning("Changed BepInEx.cfg: [Chainloader] HideManagerGameObject=false -> true. This setting is read before plugins load; restart the game for it to take effect.");
-                        return;
-                    }
-
-                    var updated = new System.Collections.Generic.List<string>(lines);
-                    updated.Insert(sectionEnd, "HideManagerGameObject = true");
-                    WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, updated));
-                    Logger.LogWarning("Added [Chainloader] HideManagerGameObject=true to BepInEx.cfg. Restart the game for it to take effect.");
-                    return;
-                }
-
-                var appended = new System.Collections.Generic.List<string>(lines);
-                if (appended.Count > 0 && !string.IsNullOrEmpty(appended[appended.Count - 1]))
-                    appended.Add(string.Empty);
-                appended.Add("[Chainloader]");
-                appended.Add("HideManagerGameObject = true");
-                WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, appended));
-                Logger.LogWarning("Added a [Chainloader] section with HideManagerGameObject=true to BepInEx.cfg. Restart the game for it to take effect.");
-            }
-            catch (Exception exception)
-            {
-                Logger.LogError("Could not update BepInEx.cfg safely: " + exception.Message);
-            }
-        }
-
-        private static void WriteBepInExConfigSafely(string configPath, string contents)
-        {
-            string backupPath = configPath + ".ganvest-backup";
-            if (!File.Exists(backupPath))
-                File.Copy(configPath, backupPath, false);
-
-            string temporaryPath = configPath + ".ganvest-tmp";
-            File.WriteAllText(temporaryPath, contents, new UTF8Encoding(false));
-            try
-            {
-                File.Replace(temporaryPath, configPath, null);
-            }
-            catch
-            {
-                File.Copy(temporaryPath, configPath, true);
-                File.Delete(temporaryPath);
-            }
-        }
-
         private static void InitializeNetcodePatcher()
         {
             // Required by UnityNetcodePatcher before NetworkPrefabs.RegisterNetworkPrefab.
-            Assembly assembly = Assembly.GetExecutingAssembly();
-            foreach (Type type in assembly.GetTypes())
+            try
             {
-                MethodInfo[] methods = type.GetMethods(
-                    BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
-                foreach (MethodInfo method in methods)
+                Assembly assembly = Assembly.GetExecutingAssembly();
+                foreach (Type type in assembly.GetTypes())
                 {
-                    object[] attributes = method.GetCustomAttributes(
-                        typeof(RuntimeInitializeOnLoadMethodAttribute), false);
-                    if (attributes.Length > 0)
-                        method.Invoke(null, null);
+                    MethodInfo[] methods = type.GetMethods(
+                        BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+                    foreach (MethodInfo method in methods)
+                    {
+                        if (!method.IsStatic || method.GetParameters().Length != 0)
+                            continue;
+
+                        if (!method.IsDefined(typeof(RuntimeInitializeOnLoadMethodAttribute), false))
+                            continue;
+
+                        try
+                        {
+                            method.Invoke(null, null);
+                        }
+                        catch (TargetInvocationException exception)
+                        {
+                            Exception cause = exception.InnerException ?? exception;
+                            LoggerInstance?.LogError(
+                                $"NetcodePatcher initialization method '{type.FullName}.{method.Name}' failed: {cause.Message}");
+                        }
+                        catch (Exception exception)
+                        {
+                            LoggerInstance?.LogError(
+                                $"Could not invoke NetcodePatcher initialization method '{type.FullName}.{method.Name}': {exception.Message}");
+                        }
+                    }
                 }
+            }
+            catch (Exception exception)
+            {
+                LoggerInstance?.LogError("Could not enumerate NetcodePatcher initialization methods: " + exception.Message);
             }
         }
 

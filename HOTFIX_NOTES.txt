@@ -1,5 +1,0 @@
-v14.1 HOTFIX
-
-Fixed Blender 5.3.1 TypeError from Scene.frame_set(float). Animation sample
-frames are now rounded to unique integer frame numbers. The same integer frame
-is used for frame_set and keyframe_insert. Output files use the v14_1 suffix.

@@ -19,7 +19,7 @@ namespace GanvestCompany.Editor
         private const string PrefabPath = RootFolder + "/GanvestPepe.prefab";
         private const string MaterialFolder = RootFolder + "/PepeMaterials";
 
-        [MenuItem("Ganvest Company/Create or Rebuild Pepe Prefab")]
+        [MenuItem("Lethal Ganvest/Create or Rebuild Pepe Prefab")]
         public static void CreatePrefab()
         {
             EnsureFolder("Assets/ModAssets");
@@ -119,7 +119,7 @@ namespace GanvestCompany.Editor
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 Debug.Log("Ganvest Pepe prefab created: " + PrefabPath);
-                EditorUtility.DisplayDialog("Ganvest Company", "Pepe prefab created. Rebuild the Windows AssetBundle before making the Release DLL.", "OK");
+                EditorUtility.DisplayDialog("Lethal Ganvest", "Pepe prefab created. Rebuild the Windows AssetBundle before making the Release DLL.", "OK");
             }
             finally
             {

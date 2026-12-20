@@ -1,11 +1,10 @@
 {
-  "name": "GanvestCompany",
+  "name": "LethalGanvest",
   "version_number": "0.4.0",
   "website_url": "https://github.com/bloodyblad3/ganvestcompany",
-  "description": "A cursed pursuer that hunts players, summons Pepe minions and uses a six-file voice bank.",
+  "description": "Lethal Ganvest: a cursed pursuer that hunts, summons Pepe minions and uses six voice clips; LethalConfig support is optional.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2100",
-    "Evaisa-LethalLib-1.2.0",
-    "AinaVT-LethalConfig-1.4.6"
+    "Evaisa-LethalLib-1.2.0"
   ]
 }

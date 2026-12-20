@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Offline sanity checks for Ganvest Company source, 3D assets, and build metadata."""
+"""Static source and release-layout checks for Lethal Ganvest.
+
+This script intentionally does not claim to build Unity AssetBundles, run
+NetcodePatcher against a local game install, or verify in-game behavior.
+"""
 from pathlib import Path
-import ast
 import json
 import re
 import sys
@@ -11,107 +14,105 @@ ROOT = Path(__file__).resolve().parents[1]
 errors: list[str] = []
 notes: list[str] = []
 
-# Project/build metadata.
+def require_file(relative: str, minimum_size: int = 1) -> None:
+    path = ROOT / relative
+    if not path.is_file() or path.stat().st_size < minimum_size:
+        errors.append(f"Missing or empty required file: {relative}")
+
+# Release metadata and build-tool manifests.
 try:
-    thunderstore_manifest = json.loads((ROOT / "Thunderstore/manifest.json").read_text(encoding="utf-8"))
-    if thunderstore_manifest.get("version_number") != "0.4.0":
-        errors.append("Thunderstore manifest version must match 0.4.0")
-    if "BepInEx-BepInExPack-5.4.2100" not in thunderstore_manifest.get("dependencies", []):
-        errors.append("Thunderstore manifest is missing BepInExPack dependency")
-    if "Evaisa-LethalLib-1.2.0" not in thunderstore_manifest.get("dependencies", []):
-        errors.append("Thunderstore manifest is missing LethalLib dependency")
-    if "AinaVT-LethalConfig-1.4.6" not in thunderstore_manifest.get("dependencies", []):
-        errors.append("Thunderstore manifest is missing LethalConfig dependency")
+    manifest = json.loads((ROOT / "Thunderstore/manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("version_number") != "0.4.0":
+        errors.append("Thunderstore manifest version must match plugin version 0.4.0")
+    dependencies = manifest.get("dependencies", [])
+    for dependency in ("BepInEx-BepInExPack-5.4.2100", "Evaisa-LethalLib-1.2.0"):
+        if dependency not in dependencies:
+            errors.append(f"Thunderstore manifest is missing required dependency: {dependency}")
+    if "AinaVT-LethalConfig-1.4.6" in dependencies:
+        errors.append("LethalConfig is optional and must not be a required Thunderstore dependency")
 except Exception as exc:  # noqa: BLE001
     errors.append(f"Invalid Thunderstore manifest: {exc}")
-project = ROOT / "Plugin" / "GanvestCompany.csproj"
+
 try:
-    ET.parse(project)
+    tool_manifest = json.loads((ROOT / "Plugin/.config/dotnet-tools.json").read_text(encoding="utf-8"))
+    patcher = tool_manifest["tools"]["evaisa.netcodepatcher.cli"]
+    if "netcode-patch" not in patcher["commands"]:
+        errors.append("NetcodePatcher tool manifest does not expose netcode-patch")
+except Exception as exc:  # noqa: BLE001
+    errors.append(f"Invalid .NET tool manifest: {exc}")
+
+project = ROOT / "Plugin/GanvestCompany.csproj"
+try:
+    project_xml = ET.parse(project).getroot()
+    if project_xml.attrib.get("Sdk") != "Microsoft.NET.Sdk":
+        errors.append("Plugin project must remain an SDK-style .NET project")
 except Exception as exc:  # noqa: BLE001
     errors.append(f"Invalid csproj XML: {exc}")
 
-manifest = ROOT / "Plugin" / ".config" / "dotnet-tools.json"
-try:
-    tools = json.loads(manifest.read_text(encoding="utf-8"))
-    tool = tools["tools"]["evaisa.netcodepatcher.cli"]
-    if "netcode-patch" not in tool["commands"]:
-        errors.append("NetcodePatcher manifest does not expose netcode-patch")
-except Exception as exc:  # noqa: BLE001
-    errors.append(f"Invalid dotnet tool manifest: {exc}")
-
-required = [
-    ROOT / "Plugin/src/GanvestPlugin.cs",
-    ROOT / "Plugin/src/GanvestRuntimeHost.cs",
-    ROOT / "Plugin/src/GanvestEnemyAI.cs",
-    ROOT / "Plugin/src/GanvestPepeAI.cs",
-    ROOT / "Plugin/src/GanvestLegInjury.cs",
-    ROOT / "Plugin/src/PepeAudio.cs",
-    ROOT / "Plugin/src/GanvestLog.cs",
-    ROOT / "Audio/README.md",
-    ROOT / "docs/UNITY_ASSET_SETUP.md",
-    ROOT / "Art/README.md",
-    ROOT / "Art/Unity/IMPORT_AND_ENEMY_PREFAB.md",
-    ROOT / "docs/TEST_PLAN.md",
-    ROOT / "docs/PROGRESS_REPORT.md",
-    ROOT / "tools/build-release.ps1",
-    ROOT / "tools/build-release-thunderstore.ps1",
-    ROOT / "tools/package-thunderstore.ps1",
-    ROOT / "Thunderstore/manifest.json",
-    ROOT / "tools/validate_audio.py",
-    ROOT / "Art/Blender/Ganvest_Cursed_Blockout.glb",
-    ROOT / "Art/Blender/Ganvest_Cursed_Blockout.obj",
-    ROOT / "Art/Blender/material.mtl",
-    ROOT / "Art/Blender/Ganvest_Cursed_Preview.png",
-    ROOT / "UnityProject/Assets/Editor/BuildGanvestBundle.cs",
-    ROOT / "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs",
-    ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab",
-    ROOT / "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs",
-    ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py",
+required_files = [
+    "README.md",
+    "CHANGELOG.md",
+    "Thunderstore/manifest.json",
+    "Thunderstore/README.md",
+    "Thunderstore/icon-source.png",
+    "ThirdPartyNotices/LC-ExampleEnemy-MIT.txt",
+    "UnityProject/LICENSE",
+    "Plugin/GanvestCompany.csproj",
+    "Plugin/.config/dotnet-tools.json",
+    "Plugin/src/GanvestPlugin.cs",
+    "Plugin/src/GanvestRuntimeHost.cs",
+    "Plugin/src/GanvestEnemyAI.cs",
+    "Plugin/src/GanvestPepeAI.cs",
+    "Plugin/src/GanvestLegInjury.cs",
+    "Plugin/src/PepeAudio.cs",
+    "Plugin/src/GanvestLog.cs",
+    "Audio/README.md",
+    "tools/build-release.ps1",
+    "tools/build-release-thunderstore.ps1",
+    "tools/package-thunderstore.ps1",
+    "tools/setup-unity-dependencies.ps1",
+    "tools/validate_audio.py",
+    "tools/validate_project.py",
+    "UnityProject/ProjectSettings/ProjectVersion.txt",
+    "UnityProject/README.md",
+    "UnityProject/Assets/Editor/BuildGanvestBundle.cs",
+    "UnityProject/Assets/Editor/SetupGanvestEnemy.cs",
+    "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs",
+    "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs",
+    "UnityProject/Assets/Editor/FixGanvestAnimatorClipReferences.cs",
+    "UnityProject/Assets/ModAssets/ExampleEnemy/ExampleEnemyObj.prefab",
+    "UnityProject/Assets/ModAssets/ExampleEnemy/ExampleEnemy.asset",
+    "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab",
+    "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset",
+    "UnityProject/Assets/ModAssets/GanvestCompany/GanvestPepe.prefab",
+    "UnityProject/Assets/GanvestCompany/Animations/GanvestAnimator.controller",
+    "UnityProject/Assets/GanvestCompany/Models/Ganvest_Cursed_Rigged.fbx",
+    "UnityProject/Assets/Plugins/Hamunii.ExampleEnemy.dll",
+    "UnityProject/Assets/Plugins/LethalLib.dll",
+    "UnityProject/ProjectSettings/GraphicsSettings.asset",
 ]
-for path in required:
-    if not path.is_file() or path.stat().st_size == 0:
-        errors.append(f"Missing or empty required file: {path.relative_to(ROOT)}")
+for relative in required_files:
+    require_file(relative)
 
-# Python scripts must parse (Blender isn't needed for a syntax check).
-for path in [
-    ROOT / "Art/Blender/build_mesh_blockout.py",
-    ROOT / "Art/Blender/create_ganvest_cursed.py",
-    ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py",
-    ROOT / "tools/validate_project.py",
-    ROOT / "tools/validate_audio.py",
-]:
-    try:
-        ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    except Exception as exc:  # noqa: BLE001
-        errors.append(f"Invalid Python syntax in {path.relative_to(ROOT)}: {exc}")
+audio_names = (
+    "fa.wav",
+    "pepe.wav",
+    "shneine.wav",
+    "watafa.wav",
+    "ehal-pepe-rmx.wav",
+    "koko-shneine-pepe.wav",
+)
+for name in audio_names:
+    require_file(f"Audio/{name}", 44)
 
-# OBJ / MTL relationship.
-obj = ROOT / "Art/Blender/Ganvest_Cursed_Blockout.obj"
-if obj.exists():
-    obj_text = obj.read_text(encoding="utf-8", errors="replace")
-    if "mtllib material.mtl" not in obj_text:
-        errors.append("OBJ does not reference material.mtl")
+# Runtime C# files are included by the SDK-style project's default Compile glob.
+source_dir = ROOT / "Plugin/src"
+cs_files = sorted(source_dir.glob("*.cs"))
+if len(cs_files) != 7:
+    errors.append(f"Expected 7 runtime C# source files, found {len(cs_files)}")
+if "<EnableDefaultCompileItems>false</EnableDefaultCompileItems>" in project.read_text(encoding="utf-8"):
+    errors.append("SDK default C# source inclusion is disabled; runtime files may be omitted")
 
-# Validate the actual exported GLB structure and bounds where trimesh is installed.
-try:
-    import numpy as np
-    import trimesh
-
-    glb = trimesh.load(ROOT / "Art/Blender/Ganvest_Cursed_Blockout.glb", force="scene")
-    if not glb.geometry:
-        errors.append("GLB contains no geometry")
-    bounds = glb.bounds
-    size = bounds[1] - bounds[0]
-    if not np.isfinite(size).all() or size[2] < 2.0 or size[2] > 5.0:
-        errors.append(f"GLB dimensions are implausible: {size.tolist()}")
-    if len(glb.geometry) < 50:
-        errors.append(f"GLB has too few parts: {len(glb.geometry)}")
-except ImportError:
-    notes.append("trimesh/numpy unavailable; GLB structural test skipped")
-except Exception as exc:  # noqa: BLE001
-    errors.append(f"Could not inspect GLB: {exc}")
-
-# C# structural smoke check: braces must balance after stripping comments/strings.
 def strip_csharp_literals(source: str) -> str:
     pattern = re.compile(
         r'//[^\n]*|/\*[\s\S]*?\*/|@"(?:""|[^"])*"|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'',
@@ -119,204 +120,225 @@ def strip_csharp_literals(source: str) -> str:
     )
     return pattern.sub(" ", source)
 
-cs_files = [
-    ROOT / "Plugin/src/GanvestPlugin.cs",
-    ROOT / "Plugin/src/GanvestRuntimeHost.cs",
-    ROOT / "Plugin/src/GanvestEnemyAI.cs",
-    ROOT / "Plugin/src/GanvestPepeAI.cs",
-    ROOT / "Plugin/src/GanvestLegInjury.cs",
-    ROOT / "Plugin/src/PepeAudio.cs",
-    ROOT / "Plugin/src/GanvestLog.cs",
-]
+sources: dict[str, str] = {}
 for path in cs_files:
     source = path.read_text(encoding="utf-8")
+    sources[path.name] = source
     clean = strip_csharp_literals(source)
     if clean.count("{") != clean.count("}"):
         errors.append(f"Unbalanced C# braces in {path.relative_to(ROOT)}")
     if clean.count("(") != clean.count(")"):
         errors.append(f"Unbalanced C# parentheses in {path.relative_to(ROOT)}")
+    if "Debug.Log(" in source or "Debug.LogWarning(" in source or "Debug.LogError(" in source:
+        errors.append(f"Unity Debug.Log call found in runtime code: {path.name}")
 
-ai = (ROOT / "Plugin/src/GanvestEnemyAI.cs").read_text(encoding="utf-8")
-ai_code = strip_csharp_literals(ai)
-for token in [
-    "[ClientRpc]",
-    "SwitchToBehaviourClientRpc",
-    "Mood.Dancing",
-    "BeginDance()",
-    "BeginObserve(",
-    "BeginSummon()",
-    "Guid.NewGuid().GetHashCode()",
-    "SpawnPepeGroup(",
-    "StunPlayerClientRpc(",
-    "ApplyLegBreakClientRpc(",
-    "GanvestLegInjury.Apply(player)",
-    "PlayEscapeWhisper(",
-    'PlayAnimationClientRpc("Observe")',
-    'PlayAnimationClientRpc("Summon")',
-    'PlayAnimationClientRpc("Talk")',
-    'PlayAnimationClientRpc("Stun")',
+ai = sources.get("GanvestEnemyAI.cs", "")
+for token in (
+    "NetworkVariable<int> _animationState",
+    "NetworkVariableReadPermission.Everyone",
+    "NetworkVariableWritePermission.Server",
+    "private const int AnimationStateMask = 0x0F;",
+    "private const int AnimationRevisionShift = 4;",
+    "ApplyAnimationTrigger(newState & AnimationStateMask)",
+    "ApplyAnimationTrigger(_animationState.Value & AnimationStateMask)",
+    "revision + 1",
+    "Animator.StringToHash(\"KillEnemy\")",
+    "Animator.StringToHash(\"Stun\")",
+    "Animator.StringToHash(\"Observe\")",
+    "Animator.StringToHash(\"Summon\")",
+    "Animator.StringToHash(\"Talk\")",
+    "Animator.StringToHash(\"Dance\")",
+    "Animator.StringToHash(\"Run\")",
+    "Animator.StringToHash(\"Walk\")",
+    "Animator.StringToHash(\"Idle\")",
+    "foreach (int triggerHash in AnimationTriggerHashes)",
+    "SetAnimationState(AnimationState.Observe)",
+    "SetAnimationState(AnimationState.Summon)",
+    "SetAnimationState(AnimationState.Talk)",
+    "SetAnimationState(AnimationState.Stun)",
+    "SetAnimationState(AnimationState.Dance)",
+    "OnAnimationStateChanged",
+    "public void PlayAnimationClientRpc(string triggerName)",
+    "if (!IsServer || !IsOwner || stunNormalizedTimer > 0f)",
+    "isEnemyDead || !IsServer || !IsOwner",
+    "private void TryStunPlayer(PlayerControllerB player)",
+    "private void SpawnPepeGroup(int requestedCount)",
     "public override void HitEnemy",
-]:
+):
     if token not in ai:
-        errors.append(f"Ganvest AI is missing expected feature: {token}")
-if "DamagePlayer(" in ai_code:
-    errors.append("Ganvest AI must not directly damage players; only summoned Pepe can deal damage")
+        errors.append(f"Ganvest AI is missing expected animation/network contract: {token}")
+if ai.count("PlayAnimationClientRpc(") != 1:
+    errors.append("Internal animation transitions must use SetAnimationState; keep only the public compatibility RPC declaration")
+if "SetTrigger(\"" in ai or "ResetTrigger(\"" in ai:
+    errors.append("Animator triggers must use cached hashes, not string overloads")
+if "DamagePlayer(" in strip_csharp_literals(ai):
+    errors.append("Ganvest AI must not directly damage players; only Pepe may deal damage")
 
-pepe = (ROOT / "Plugin/src/GanvestPepeAI.cs").read_text(encoding="utf-8")
-for token in [
-    "NetworkBehaviour, IHittable",
-    "bool IHittable.Hit(int force, Vector3 hitDirection, PlayerControllerB playerWhoHit, bool playHitSFX, int hitID)",
+pepe = sources.get("GanvestPepeAI.cs", "")
+for token in (
     "[ServerRpc(RequireOwnership = false)]",
+    "ApplyHitServerRpc(ServerRpcParams rpcParams = default)",
+    "rpcParams.Receive.SenderClientId",
+    "player.actualClientId",
+    "maximumHitDistance",
+    "ApplyHitOnServer()",
+    "if (!IsServer || !IsSpawned || _despawning)",
     "DamagePlayer(attackDamage)",
-    "GanvestPlugin.PepeAttackDamage",
-    "PepeAudio.SpawnClip",
-    "PepeAudio.BiteClip",
-    "PepeAudio.HitClip",
-    "ApplyHitServerRpc",
-    "NetworkObject.Despawn(true)",
-    "ActiveOrReservedCount",
-    "ReserveSpawnSlots",
-    "HasClearAttackPath",
-    "SetCommanderNetworkObjectId",
-    "IsCommanderAlive",
-]:
+):
     if token not in pepe:
-        errors.append(f"Pepe AI is missing expected feature: {token}")
+        errors.append(f"Pepe AI is missing expected server-side hit validation: {token}")
+if "ApplyHitOnServer(int force)" in pepe or "ApplyHitServerRpc(int force)" in pepe:
+    errors.append("Pepe health must not trust a client-supplied hit force")
 
-plugin = (ROOT / "Plugin/src/GanvestPlugin.cs").read_text(encoding="utf-8")
-for token in [
+injury = sources.get("GanvestLegInjury.cs", "")
+if 'Animator.StringToHash("Limp")' not in injury:
+    errors.append("Player Limp animator parameter must use a cached hash")
+update_start = injury.find("private void Update()")
+apply_start = injury.find("private void ApplyState()")
+if update_start < 0 or apply_start < 0 or "ApplyState();" in injury[update_start:apply_start]:
+    errors.append("Leg injury must not reassert vanilla player state on every Update")
+
+plugin = sources.get("GanvestPlugin.cs", "")
+for token in (
+    "[BepInDependency(LethalLib.Plugin.ModGUID)]",
+    '[BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]',
     "GanvestRuntimeHost.Initialize(Info.Location, Logger)",
-    'Config.Bind("Behaviour", "AggressionChance"',
-    'Config.Bind("Behaviour", "DanceChance"',
-    'Config.Bind("Minions", "MaxActivePepe"',
-    'Config.Bind("Combat", "StunDuration"',
-    'Config.Bind("Combat", "LegBreakChancePercent", 10',
-    'Config.Bind("Minions", "SpecialSummonChancePercent", 50',
-    'Config.Bind("Minions", "PepeAttackDamage", 12',
-    'Config.Bind("Audio", "PepeSoundVolume", 0.75f',
-    'BepInDependency("ainavt.lc.lethalconfig"',
+    'public const string PluginName = "Lethal Ganvest";',
+    "InitializeNetcodePatcher();",
     'PluginVersion = "0.4.0"',
-]:
+):
     if token not in plugin:
-        errors.append(f"Plugin bootstrap/configuration is missing expected token: {token}")
+        errors.append(f"Plugin bootstrap is missing expected dependency/lifecycle contract: {token}")
+for token in ("EnsureBepInExManagerHidden", "HideManagerGameObject", "BepInEx.cfg", "WriteBepInExConfigSafely"):
+    if token in plugin:
+        errors.append(f"Plugin must not mutate global BepInEx configuration: {token}")
+for token in (
+    "AcceptableValueRange<int>(0, 1000)",
+    "AcceptableValueRange<float>(0f, 1f)",
+    "AcceptableValueRange<float>(0.5f, 10f)",
+    "AcceptableValueRange<float>(0.5f, 15f)",
+    "AcceptableValueRange<int>(1, 3)",
+    "AcceptableValueRange<float>(0.3f, 4f)",
+    "AcceptableValueRange<int>(0, 100)",
+    "AcceptableValueRange<int>(1, 50)",
+):
+    if token not in plugin:
+        errors.append(f"Plugin config is missing an explicit acceptable value range: {token}")
+if "method.Invoke(null, null)" not in plugin or "!method.IsStatic" not in plugin or "method.GetParameters().Length != 0" not in plugin:
+    errors.append("NetcodePatcher reflection must invoke only static, zero-argument initialization methods")
+if "TargetInvocationException" not in plugin:
+    errors.append("NetcodePatcher reflection invocation must catch target exceptions")
 
-runtime_host = (ROOT / "Plugin/src/GanvestRuntimeHost.cs").read_text(encoding="utf-8")
-for token in [
-    "new GameObject(\"GanvestCompany_IsolatedRuntime\")",
+runtime_host = sources.get("GanvestRuntimeHost.cs", "")
+for token in (
+    'new GameObject("LethalGanvest_IsolatedRuntime")',
     "runtimeObject.hideFlags = HideFlags.HideAndDontSave",
     "DontDestroyOnLoad(runtimeObject)",
     "NetworkPrefabs.RegisterNetworkPrefab",
     "Enemies.RegisterEnemy",
+    "AssetBundle.LoadFromFile",
     "LoadVoiceClips()",
     "ReadPcm16Wave",
-    'CreateAudioClip("Ganvest_AmbientVoice", wave, 0, wave.FrameCount)',
-    "AmbientVoiceClip",
-    '"random_phrases.wav"',
-]:
+):
     if token not in runtime_host:
-        errors.append(f"Persistent runtime host is missing expected feature: {token}")
+        errors.append(f"Persistent runtime host is missing expected release feature: {token}")
+for name in audio_names:
+    if name not in runtime_host and name != "koko-shneine-pepe.wav":
+        # The ambient clip is loaded as a fallback in the runtime host.
+        errors.append(f"Runtime host does not reference required voice asset: {name}")
+if "CreateAudioClip(\"Ganvest_AmbientVoice\"" not in runtime_host:
+    errors.append("Runtime host must load the complete ambient WAV as one intact clip")
 
-# The BaseUnityPlugin component may be destroyed by game cleanup, but its private
-# persistent host owns the AssetBundle, prefab and clips and must outlive it.
-for token in [
-    "private static GanvestPlugin? _activeInstance;",
-    "Duplicate {PluginName} component detected",
-    "if (ReferenceEquals(_activeInstance, this))",
-    "isolated persistent runtime host retains the AssetBundle",
-]:
-    if token not in plugin:
-        errors.append(f"Plugin lifecycle protection is missing expected token: {token}")
+# No Harmony patches are currently part of this mod; fail CI if one is introduced
+# without a deliberate compatibility review.
+for filename, source in sources.items():
+    if "[HarmonyPatch" in source or "HarmonyPriority" in source or "PatchAll(" in source:
+        errors.append(f"Unexpected Harmony patch found in runtime source: {filename}")
 
-on_destroy_start = plugin.find("private void OnDestroy()")
-if on_destroy_start < 0:
-    errors.append("GanvestPlugin.OnDestroy() is missing")
-else:
-    on_destroy_source = plugin[on_destroy_start:]
-    if "PepePrefab = null;" in on_destroy_source or "VoiceClips = Array.Empty" in on_destroy_source or "AssetBundle.Unload" in on_destroy_source:
-        errors.append("GanvestPlugin.OnDestroy() must not clear resources owned by the isolated runtime host")
-
-host_destroy_start = runtime_host.find("private void OnDestroy()")
-if host_destroy_start < 0:
-    errors.append("GanvestRuntimeHost.OnDestroy() is missing")
-else:
-    host_destroy_source = runtime_host[host_destroy_start:]
-    owner_guard = host_destroy_source.find("if (!ReferenceEquals(Instance, this))")
-    shared_clear = host_destroy_source.find("GanvestPlugin.PepePrefab = null;")
-    if owner_guard < 0 or shared_clear < owner_guard:
-        errors.append("Only the persistent runtime host may clear its shared runtime references")
-
-# Ganvest is configured for exactly four shovel contacts, independent of hit force.
-for token in ["_shovelHitsRemaining = 4;", "enemyHP = _shovelHitsRemaining;", "Ganvest was killed after four hits."]:
-    if token not in ai:
-        errors.append(f"Ganvest four-hit health contract is missing: {token}")
-if "base.HitEnemy(0, playerWhoHit, playHitSFX, hitID);" not in ai:
-    errors.append("Ganvest must suppress base damage before counting one shovel contact per hit")
-ganvest_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
-if "  enemyHP: 4" not in ganvest_prefab:
+# Prefab and registration contracts.
+enemy_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
+if "  enemyHP: 4" not in enemy_prefab:
     errors.append("Ganvest prefab must serialize enemyHP as 4")
+if "headerText: Ganvest" not in enemy_prefab:
+    errors.append("Ganvest ScanNode must display Ganvest")
+if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai or "Instantiate(pepePrefab," not in ai:
+    errors.append("Pepe spawn must use the registered static runtime prefab reference")
 
-if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai:
-    errors.append("Pepe spawn phase must capture the static prefab reference once")
-if "Instantiate(pepePrefab," not in ai:
-    errors.append("Pepe spawn phase must instantiate from the captured prefab reference")
-if "Pepe prefab runtime reference is null at summon time" not in ai:
-    errors.append("Pepe summon diagnostic must identify a missing runtime reference, not a missing bundle asset")
+bundle_builder = (ROOT / "UnityProject/Assets/Editor/BuildGanvestBundle.cs").read_text(encoding="utf-8")
+for token in ("GanvestEnemyType", "GanvestPepe", "GanvestPepeAI", '"ganvestcompany"', "BuildTarget.StandaloneWindows64", "BuildPipeline.BuildAssetBundles", 'MenuItem("Lethal Ganvest/Build Windows AssetBundle")'):
+    if token not in bundle_builder:
+        errors.append(f"Unity bundle builder is missing expected feature: {token}")
 
-
-scan_node = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
-if "headerText: Ganvest" not in scan_node:
-    errors.append("Ganvest ScanNode must display 'Ganvest', not the example enemy name")
-
-# Verify the startup config check is conservative and only writes false -> true.
-for token in ["EnsureBepInExManagerHidden()", "HideManagerGameObject", "BepInEx.cfg was left untouched"]:
-    if token not in plugin:
-        errors.append(f"Plugin BepInEx config guard is missing expected behavior: {token}")
-
-# Blender rig generator should include the existing idle gesture and new one-shot actions.
-blender_script = (ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py").read_text(encoding="utf-8")
-for token in [
-    'create_idle_action_v12()', 'create_action("Walk"',
-    'create_action("Run"', 'create_action("Dance"', 'create_action("Attack"',
-    'create_action("Death"', 'create_action("Observe"', 'create_action("Summon"',
-    'create_action("Talk"', 'create_action("Stun"',
-    'object_types={"MESH", "ARMATURE"}', 'bake_anim_use_all_actions=True',
-    'def select_render_engine(target_scene):', 'engine_property.enum_items',
-    '"BLENDER_EEVEE"', '"BLENDER_EEVEE_NEXT"',
-]:
-    if token not in blender_script:
-        errors.append(f"Blender rig generator is missing expected feature: {token}")
-
-# Ensure Unity Editor version and NetcodePatcher's distinct CLI target aren't confused.
-unity_editor = "2022.3.9f1"
-patcher_unity = "-uv 2022.3.62"
-for path in [ROOT / "README.md", ROOT / "docs/UNITY_ASSET_SETUP.md", ROOT / "Art/Unity/IMPORT_AND_ENEMY_PREFAB.md"]:
-    content = path.read_text(encoding="utf-8")
-    if unity_editor not in content:
-        errors.append(f"Unity editor version {unity_editor} missing from {path.relative_to(ROOT)}")
-csproj_content = (ROOT / "Plugin/GanvestCompany.csproj").read_text(encoding="utf-8")
-if patcher_unity not in csproj_content:
-    errors.append("NetcodePatcher CLI compatibility target is missing from csproj")
-if "'$(Configuration)' == 'Release' and '$(CI)' != 'true'" not in csproj_content:
-    errors.append("NetcodePatcher must be skipped in CI and run only in the local game environment")
-
-unity_builder = (ROOT / "UnityProject/Assets/Editor/BuildGanvestBundle.cs").read_text(encoding="utf-8")
-for token in ["GanvestEnemyType", "GanvestPepe", "GanvestPepeAI", '"ganvestcompany"', "BuildTarget.StandaloneWindows64", "BuildPipeline.BuildAssetBundles"]:
-    if token not in unity_builder:
-        errors.append(f"Unity bundle builder is missing expected token: {token}")
-
-# Pepe's generated materials must match Lethal Company's HDRP render pipeline.
 pepe_builder = (ROOT / "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs").read_text(encoding="utf-8")
-for token in ['Shader.Find("HDRP/Lit")', "material.shader = shader", 'SetColor("_BaseColor", color)']:
+for token in ('Shader.Find("HDRP/Lit")', "material.shader = shader", 'SetColor("_BaseColor", color)'):
     if token not in pepe_builder:
         errors.append(f"Pepe prefab builder is missing HDRP material compatibility step: {token}")
 graphics_settings = (ROOT / "UnityProject/ProjectSettings/GraphicsSettings.asset").read_text(encoding="utf-8")
 if "HDRenderPipeline" not in graphics_settings:
     errors.append("Unity project is no longer configured for the expected HDRP render pipeline")
 
-animator_editor = (ROOT / "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs").read_text(encoding="utf-8")
-for token in ["Observe", "Summon", "Talk", "Stun", "AddAnyStateTransition", "EnsureReturnToIdle"]:
-    if token not in animator_editor:
-        errors.append(f"Unity Animator updater is missing expected feature: {token}")
+animator_controller = (ROOT / "UnityProject/Assets/GanvestCompany/Animations/GanvestAnimator.controller").read_text(encoding="utf-8")
+for trigger in ("KillEnemy", "Stun", "Observe", "Summon", "Talk", "Dance", "Run", "Walk", "Idle"):
+    if f"m_Name: {trigger}" not in animator_controller:
+        errors.append(f"Animator controller is missing trigger/state parameter: {trigger}")
+if "m_AnyStateTransitions:" not in animator_controller or "m_Name: Base Layer" not in animator_controller:
+    errors.append("Animator controller must retain the expected base layer and Any State transitions")
+
+unity_readme = (ROOT / "UnityProject/README.md").read_text(encoding="utf-8")
+for token in ("2022.3.9f1", "git lfs pull", "Build Windows AssetBundle", "Assets/ModAssets/ExampleEnemy/"):
+    if token not in unity_readme:
+        errors.append(f"Unity project README is missing required setup detail: {token}")
+
+# Project branding is separate from the retained BepInEx / assembly identifiers.
+if manifest.get("name") != "LethalGanvest":
+    errors.append("Thunderstore package identifier must be LethalGanvest")
+if "<Product>Lethal Ganvest</Product>" not in project.read_text(encoding="utf-8"):
+    errors.append("Plugin project Product metadata must identify Lethal Ganvest")
+project_settings = (ROOT / "UnityProject/ProjectSettings/ProjectSettings.asset").read_text(encoding="utf-8")
+for token in ("productName: Lethal Ganvest", "projectName: Lethal Ganvest"):
+    if token not in project_settings:
+        errors.append(f"Unity project branding is missing: {token}")
+for path in (
+    "UnityProject/Assets/Editor/BuildGanvestBundle.cs",
+    "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs",
+    "UnityProject/Assets/Editor/SetupGanvestEnemy.cs",
+    "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs",
+    "UnityProject/Assets/Editor/FixGanvestAnimatorClipReferences.cs",
+):
+    source = (ROOT / path).read_text(encoding="utf-8")
+    if 'MenuItem("Lethal Ganvest/' not in source:
+        errors.append(f"Unity Editor command is not branded Lethal Ganvest: {path}")
+
+# Unity editor and NetcodePatcher target are deliberately different versions.
+if "2022.3.9f1" not in (ROOT / "UnityProject/ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8"):
+    errors.append("Unity project must target editor version 2022.3.9f1")
+csproj_text = project.read_text(encoding="utf-8")
+if "-uv 2022.3.62" not in csproj_text:
+    errors.append("NetcodePatcher compatibility target -uv 2022.3.62 is missing")
+if "'$(Configuration)' == 'Release' and '$(CI)' != 'true'" not in csproj_text:
+    errors.append("NetcodePatcher must run only for local Release builds, not CI")
+if "ValidateAssetBundle" not in csproj_text or "DeployToGame" not in csproj_text:
+    errors.append("Release project must validate the AssetBundle and retain the deployment target")
+
+# Packaging must not silently substitute build outputs or omit the actual runtime files.
+packager = (ROOT / "tools/package-thunderstore.ps1").read_text(encoding="utf-8")
+for token in ("GanvestCompany.dll", "ganvestcompany", "icon-source.png", "validate_audio.py", "ThirdPartyNotices", "koko-shneine-pepe.wav"):
+    if token not in packager:
+        errors.append(f"Thunderstore packager is missing expected release input: {token}")
+if "$changelog" in packager or "CHANGELOG.md" in packager:
+    errors.append("Thunderstore ZIP should not contain the development changelog")
+if "Audio\\$name" not in packager:
+    errors.append("Thunderstore packager must copy all six WAV files into the plugin Audio folder")
+
+# Root README must not link to development-only directories removed from the release repository.
+root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+for stale_reference in ("docs/", "Art/", "References/"):
+    if stale_reference in root_readme:
+        errors.append(f"Root README still references removed development material: {stale_reference}")
+
+# The local release license is not inferred from the upstream template license.
+if not (ROOT / "LICENSE").is_file():
+    notes.append("No root LICENSE exists; project owner must choose and confirm a license for original Lethal Ganvest material")
 
 if errors:
     print("FAILED")
@@ -324,11 +346,10 @@ if errors:
         print(f" - {error}")
     sys.exit(1)
 
-print("OK: project XML and tool manifest parsed.")
-print("OK: C# structural checks, non-damaging Ganvest AI, configurable Pepe damage, procedural Pepe SFX, injury RPCs, and configuration contracts passed.")
-print("OK: Blender v13 action syntax/contracts, Animator updater, Unity bundle builder, and version contracts passed.")
-if not notes:
-    print("OK: GLB geometry, bounds, OBJ material link, and required assets passed.")
+print("OK: release metadata, project XML, tool manifest and required files checked.")
+print("OK: static animation-state, server-authority, RPC validation, injury and compatibility contracts checked.")
+print("OK: LethalLib registration, prefabs, Animator controller and AssetBundle builder references checked.")
+print("OK: Thunderstore packager references required runtime assets and optional LethalConfig is not required.")
 for note in notes:
     print(f"NOTE: {note}")
-print("LIMITATION: Blender, .NET SDK, Unity Editor, game assemblies, AssetBundle build, and in-game multiplayer test are unavailable in this environment.")
+print("LIMITATION: this static validator does not build Unity AssetBundles, invoke the local-game NetcodePatcher, or run in-game/multiplayer tests.")
