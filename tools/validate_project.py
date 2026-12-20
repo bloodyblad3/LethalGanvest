@@ -186,6 +186,7 @@ for token in [
 plugin = (ROOT / "Plugin/src/GanvestPlugin.cs").read_text(encoding="utf-8")
 for token in [
     "GanvestRuntimeHost.Initialize(Info.Location, Logger)",
+    'Config.Bind("Spawning", "Rarity", 60',
     'Config.Bind("Behaviour", "AggressionChance"',
     'Config.Bind("Behaviour", "DanceChance"',
     'Config.Bind("Minions", "MaxActivePepe"',
@@ -254,6 +255,10 @@ if "base.HitEnemy(0, playerWhoHit, playHitSFX, hitID);" not in ai:
 ganvest_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
 if "  enemyHP: 4" not in ganvest_prefab:
     errors.append("Ganvest prefab must serialize enemyHP as 4")
+
+ganvest_enemy_type = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset").read_text(encoding="utf-8")
+if "  PowerLevel: 1" not in ganvest_enemy_type or "  MaxCount: 2" not in ganvest_enemy_type:
+    errors.append("Ganvest spawn balance must retain PowerLevel 1 and MaxCount 2")
 
 if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai:
     errors.append("Pepe spawn phase must capture the static prefab reference once")
