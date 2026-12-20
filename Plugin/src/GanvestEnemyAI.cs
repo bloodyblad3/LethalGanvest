@@ -22,6 +22,37 @@ namespace GanvestCompany
             Dancing = 2
         }
 
+        private enum AnimationState
+        {
+            Walk = 0,
+            Run = 1,
+            Observe = 2,
+            Summon = 3,
+            Talk = 4,
+            Stun = 5,
+            Dance = 6,
+            Idle = 7,
+            KillEnemy = 8
+        }
+
+        private static readonly int TriggerKillEnemy = Animator.StringToHash("KillEnemy");
+        private static readonly int TriggerStun = Animator.StringToHash("Stun");
+        private static readonly int TriggerObserve = Animator.StringToHash("Observe");
+        private static readonly int TriggerSummon = Animator.StringToHash("Summon");
+        private static readonly int TriggerTalk = Animator.StringToHash("Talk");
+        private static readonly int TriggerDance = Animator.StringToHash("Dance");
+        private static readonly int TriggerRun = Animator.StringToHash("Run");
+        private static readonly int TriggerWalk = Animator.StringToHash("Walk");
+        private static readonly int TriggerIdle = Animator.StringToHash("Idle");
+        private static readonly int[] AnimationTriggerHashes =
+        {
+            TriggerKillEnemy, TriggerStun, TriggerObserve, TriggerSummon,
+            TriggerTalk, TriggerDance, TriggerRun, TriggerWalk, TriggerIdle
+        };
+
+        private readonly NetworkVariable<int> _animationState = new NetworkVariable<int>(
+            -1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         private const float PlayerSenseRange = 48f;
         private const float MaxHuntDistance = 82f;
         private const float DanceMinDuration = 2.8f;
@@ -61,9 +92,45 @@ namespace GanvestCompany
         private int _shovelHitsRemaining = 4;
         private bool _reportedMissingPepePrefab;
 
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            _animationState.OnValueChanged += OnAnimationStateChanged;
+
+            if (IsServer && IsOwner && _animationState.Value < 0)
+                SetAnimationState(AnimationState.Walk);
+            else if (_animationState.Value >= 0)
+                ApplyAnimationTrigger(_animationState.Value);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _animationState.OnValueChanged -= OnAnimationStateChanged;
+            base.OnNetworkDespawn();
+        }
+
+        private void OnAnimationStateChanged(int previousState, int newState)
+        {
+            ApplyAnimationTrigger(newState);
+        }
+
+        private void SetAnimationState(AnimationState state)
+        {
+            if (!IsSpawned || !IsServer || !IsOwner)
+                return;
+
+            int stateValue = (int)state;
+            if (_animationState.Value != stateValue)
+                _animationState.Value = stateValue;
+        }
+
         public override void Start()
         {
             base.Start();
+
+            // Apply the replicated state after EnemyAI.Start has initialized creatureAnimator.
+            if (_animationState.Value >= 0)
+                ApplyAnimationTrigger(_animationState.Value);
 
             // Use an independent contact counter: base EnemyAI hit handling is
             // called with zero force below so each shovel contact counts once.
@@ -90,7 +157,7 @@ namespace GanvestCompany
                 if (agent != null)
                     agent.speed = ConfigValue(GanvestPlugin.WalkSpeed, 2.6f);
                 StartSearch(transform.position);
-                PlayAnimationClientRpc("Walk");
+                SetAnimationState(AnimationState.Walk);
             }
 
             PluginLog("Ganvest has entered the facility. Version 0.3.1 behaviour online.");
@@ -123,7 +190,7 @@ namespace GanvestCompany
             {
                 _stunAnimationEndsAt = 0f;
                 if (currentBehaviourStateIndex == (int)Mood.Hunting && !_isSummoning)
-                    PlayAnimationClientRpc("Run");
+                    SetAnimationState(AnimationState.Run);
             }
 
             if (_talkAnimationEndsAt > 0f && Time.time >= _talkAnimationEndsAt)
@@ -131,9 +198,9 @@ namespace GanvestCompany
                 _talkAnimationEndsAt = 0f;
                 if (_isSummoning || _isObserving || Time.time < _stunAnimationEndsAt)
                     return;
-                PlayAnimationClientRpc(currentBehaviourStateIndex == (int)Mood.Hunting
-                    ? "Run"
-                    : currentBehaviourStateIndex == (int)Mood.Dancing ? "Dance" : "Walk");
+                SetAnimationState(currentBehaviourStateIndex == (int)Mood.Hunting
+                    ? AnimationState.Run
+                    : currentBehaviourStateIndex == (int)Mood.Dancing ? AnimationState.Dance : AnimationState.Walk);
             }
 
             // Keep the pursuit noisy, but never let casual chatter interrupt the
@@ -221,7 +288,7 @@ namespace GanvestCompany
             }
 
             FaceTarget(player.transform.position);
-            PlayAnimationClientRpc("Observe");
+            SetAnimationState(AnimationState.Observe);
             PlayVoiceClientRpc(VoiceShene);
             PluginLog("Mood changed: OBSERVING.");
         }
@@ -290,7 +357,7 @@ namespace GanvestCompany
                     agent.isStopped = false;
 
                 SpawnPepeGroup(_pendingSummonCount);
-                PlayAnimationClientRpc("Run");
+                SetAnimationState(AnimationState.Run);
                 PluginLog(_specialSummonPending ? "Special Pepe summon completed." : "Pepe summon completed.");
                 _specialSummonPending = false;
                 _pendingSummonCount = 0;
@@ -323,7 +390,7 @@ namespace GanvestCompany
                 _nextSummonAt = Time.time + RandomSeconds(5f, 8f);
             _nextStunCheckAt = Time.time + 1f;
             SwitchToBehaviourClientRpc((int)Mood.Hunting);
-            PlayAnimationClientRpc("Run");
+            SetAnimationState(AnimationState.Run);
             PlayVoiceClientRpc(VoiceFa);
             PluginLog("Mood changed: HUNTING.");
         }
@@ -371,7 +438,7 @@ namespace GanvestCompany
             }
 
             FaceTarget(targetPlayer != null ? targetPlayer.transform.position : transform.position + transform.forward);
-            PlayAnimationClientRpc("Summon");
+            SetAnimationState(AnimationState.Summon);
             AudioClip[] voiceClips = GanvestPlugin.VoiceClips;
             int summonClip = _specialSummonPending ? VoiceTongueTwister : VoicePepe;
             if (summonClip >= voiceClips.Length || voiceClips[summonClip] == null)
@@ -460,7 +527,7 @@ namespace GanvestCompany
             float stunDuration = Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 1.6f), 0.3f, 4.0f);
             _stunAnimationEndsAt = Time.time + stunDuration;
             _talkAnimationEndsAt = 0f;
-            PlayAnimationClientRpc("Stun");
+            SetAnimationState(AnimationState.Stun);
             PlayVoiceClientRpc(VoiceWatafa);
 
             StunPlayerClientRpc(clientId, stunDuration, new ClientRpcParams
@@ -637,7 +704,7 @@ namespace GanvestCompany
             }
 
             SwitchToBehaviourClientRpc((int)Mood.Dancing);
-            PlayAnimationClientRpc("Dance");
+            SetAnimationState(AnimationState.Dance);
             PlayScheduledVoice();
             PluginLog("Mood changed: DANCING.");
         }
@@ -655,7 +722,7 @@ namespace GanvestCompany
             SwitchToBehaviourClientRpc((int)Mood.Wandering);
             StartSearch(transform.position);
             _nextMoodCheck = Time.time + RandomSeconds(3.5f, 5.5f);
-            PlayAnimationClientRpc("Walk");
+            SetAnimationState(AnimationState.Walk);
             PlayVoiceClientRpc(VoiceShene);
             PluginLog("Mood changed: WANDERING.");
         }
@@ -739,14 +806,61 @@ namespace GanvestCompany
                 _voiceSource.PlayOneShot(clip, Mathf.Clamp01(ConfigValue(GanvestPlugin.VoiceVolume, 0.95f)));
         }
 
+        private void ApplyAnimationTrigger(int state)
+        {
+            Animator animator = creatureAnimator != null ? creatureAnimator : GetComponentInChildren<Animator>();
+            if (animator == null)
+                return;
+
+            foreach (int triggerHash in AnimationTriggerHashes)
+                animator.ResetTrigger(triggerHash);
+
+            int trigger = GetAnimationTriggerHash(state);
+            if (trigger != 0)
+                animator.SetTrigger(trigger);
+        }
+
+        private static int GetAnimationTriggerHash(int state)
+        {
+            switch ((AnimationState)state)
+            {
+                case AnimationState.Walk: return TriggerWalk;
+                case AnimationState.Run: return TriggerRun;
+                case AnimationState.Observe: return TriggerObserve;
+                case AnimationState.Summon: return TriggerSummon;
+                case AnimationState.Talk: return TriggerTalk;
+                case AnimationState.Stun: return TriggerStun;
+                case AnimationState.Dance: return TriggerDance;
+                case AnimationState.Idle: return TriggerIdle;
+                case AnimationState.KillEnemy: return TriggerKillEnemy;
+                default: return 0;
+            }
+        }
+
+        private static bool TryParseAnimationState(string triggerName, out AnimationState state)
+        {
+            switch (triggerName)
+            {
+                case "Walk": state = AnimationState.Walk; return true;
+                case "Run": state = AnimationState.Run; return true;
+                case "Observe": state = AnimationState.Observe; return true;
+                case "Summon": state = AnimationState.Summon; return true;
+                case "Talk": state = AnimationState.Talk; return true;
+                case "Stun": state = AnimationState.Stun; return true;
+                case "Dance": state = AnimationState.Dance; return true;
+                case "Idle": state = AnimationState.Idle; return true;
+                case "KillEnemy": state = AnimationState.KillEnemy; return true;
+                default: state = AnimationState.Idle; return false;
+            }
+        }
+
+        // Retained for compatibility with other mods that may have called this public RPC.
+        // New Ganvest transitions use the replicated animation-state NetworkVariable.
         [ClientRpc]
         public void PlayAnimationClientRpc(string triggerName)
         {
-            if (creatureAnimator == null || string.IsNullOrWhiteSpace(triggerName))
-                return;
-
-            creatureAnimator.ResetTrigger(triggerName);
-            creatureAnimator.SetTrigger(triggerName);
+            if (TryParseAnimationState(triggerName, out AnimationState state))
+                ApplyAnimationTrigger((int)state);
         }
 
         private void EnsureVoiceSource()
@@ -781,7 +895,7 @@ namespace GanvestCompany
 
             if (useAmbientVoice)
             {
-                PlayAnimationClientRpc("Talk");
+                SetAnimationState(AnimationState.Talk);
                 _talkAnimationEndsAt = Time.time + Mathf.Max(0.65f, ambientVoice!.length);
                 PlayAmbientVoiceClientRpc();
                 return;
@@ -804,7 +918,7 @@ namespace GanvestCompany
             if (clip == null)
                 return;
 
-            PlayAnimationClientRpc("Talk");
+            SetAnimationState(AnimationState.Talk);
             _talkAnimationEndsAt = Time.time + Mathf.Clamp(clip.length, 0.65f, 4.5f);
             PlayVoiceClientRpc(clipIndex);
         }
