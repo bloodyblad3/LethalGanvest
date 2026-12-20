@@ -35,6 +35,11 @@ namespace GanvestCompany
             KillEnemy = 8
         }
 
+        // Lower 4 bits carry the Animator state; upper bits distinguish repeated
+        // requests for the same state so the same trigger can be played again.
+        private const int AnimationStateMask = 0x0F;
+        private const int AnimationRevisionShift = 4;
+
         private static readonly int TriggerKillEnemy = Animator.StringToHash("KillEnemy");
         private static readonly int TriggerStun = Animator.StringToHash("Stun");
         private static readonly int TriggerObserve = Animator.StringToHash("Observe");
@@ -100,7 +105,7 @@ namespace GanvestCompany
             if (IsServer && IsOwner && _animationState.Value < 0)
                 SetAnimationState(AnimationState.Walk);
             else if (_animationState.Value >= 0)
-                ApplyAnimationTrigger(_animationState.Value);
+                ApplyAnimationTrigger(_animationState.Value & AnimationStateMask);
         }
 
         public override void OnNetworkDespawn()
@@ -111,7 +116,7 @@ namespace GanvestCompany
 
         private void OnAnimationStateChanged(int previousState, int newState)
         {
-            ApplyAnimationTrigger(newState);
+            ApplyAnimationTrigger(newState & AnimationStateMask);
         }
 
         private void SetAnimationState(AnimationState state)
@@ -119,9 +124,16 @@ namespace GanvestCompany
             if (!IsSpawned || !IsServer || !IsOwner)
                 return;
 
-            int stateValue = (int)state;
-            if (_animationState.Value != stateValue)
-                _animationState.Value = stateValue;
+            int revision = _animationState.Value < 0
+                ? 0
+                : _animationState.Value >> AnimationRevisionShift;
+            if (revision >= 0x07FFFFFF)
+                revision = 0;
+
+            // Always advance the revision, even when the enum value is unchanged.
+            // This makes consecutive Talk / Walk / Run requests observable by clients.
+            _animationState.Value =
+                ((revision + 1) << AnimationRevisionShift) | ((int)state & AnimationStateMask);
         }
 
         public override void Start()
