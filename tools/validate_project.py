@@ -286,8 +286,9 @@ for token in (
     if token not in ai:
         errors.append(f"Jumpscare server/network contract is missing: {token}")
 
-rpc_start = ai.find("[ClientRpc]\\n        private void JumpscareClientRpc(")
-rpc_end = ai.find("[ClientRpc]", rpc_start + 1) if rpc_start >= 0 else -1
+rpc_declaration = ai.find("private void JumpscareClientRpc(")
+rpc_start = ai.rfind("[ClientRpc]", 0, rpc_declaration) if rpc_declaration >= 0 else -1
+rpc_end = ai.find("[ClientRpc]", rpc_declaration + 1) if rpc_declaration >= 0 else -1
 jumpscare_rpc = ai[rpc_start:rpc_end] if rpc_start >= 0 and rpc_end > rpc_start else ""
 for token in (
     "localPlayer.playerClientId != clientId",
