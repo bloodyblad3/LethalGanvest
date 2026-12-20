@@ -68,6 +68,13 @@ Existing BepInEx config values are preserved when defaults change. For consisten
 
 The repository contains source and Unity project files, not a ready-to-install DLL or built AssetBundle. A release package must be built locally.
 
+The rigged FBX used by the Unity project is stored with Git LFS. After cloning, install Git LFS and retrieve the model object before opening Unity:
+
+```powershell
+git lfs install
+git lfs pull
+```
+
 1. Install the .NET SDK, BepInExPack and Lethal Company.
 2. Open `UnityProject/` with **Unity 2022.3.9f1**. Ensure the local game references are set up, then run **Ganvest Company → Build Windows AssetBundle**. The output is `UnityProject/BuildOutput/StandaloneWindows64/ganvestcompany`.
 3. From the repository root, build and patch the plugin against the installed game:
