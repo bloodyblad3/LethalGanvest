@@ -59,16 +59,18 @@ namespace GanvestCompany
         private bool _specialSummonPending;
         private int _pendingSummonCount;
         private bool _deathAudioHandled;
+        private int _shovelHitsRemaining = 4;
         private bool _reportedMissingPepePrefab;
 
         public override void Start()
         {
             base.Start();
 
-            // The tracked prefab previously serialized enemyHP as 0, making
-            // the first shovel hit lethal. Enforce three hits at runtime too.
-            enemyHP = 3;
-            PluginLog("Ganvest health initialized: 3 shovel hits.");
+            // Use an independent contact counter: base EnemyAI hit handling is
+            // called with zero force below so each shovel contact counts once.
+            _shovelHitsRemaining = 4;
+            enemyHP = _shovelHitsRemaining;
+            PluginLog("Ganvest health initialized: 4 shovel hits.");
 
             int mapSeed = StartOfRound.Instance != null ? StartOfRound.Instance.randomMapSeed : 1;
             _random = new System.Random(unchecked((mapSeed * 397) ^ thisEnemyIndex));
@@ -656,21 +658,25 @@ namespace GanvestCompany
             if (isEnemyDead)
                 return;
 
-            base.HitEnemy(force, playerWhoHit, playHitSFX, hitID);
             if (!IsOwner)
+            {
+                base.HitEnemy(force, playerWhoHit, playHitSFX, hitID);
                 return;
+            }
 
-            // Count shovel contacts, not the weapon's force value: Ganvest
-            // must always survive exactly two hits and die on the third.
-            enemyHP = Mathf.Max(0, enemyHP - 1);
-            PluginLog($"Ganvest was hit. Health remaining: {enemyHP}/3.");
+            // Preserve base hit feedback without allowing weapon force to
+            // consume multiple points. Exactly four contacts are required.
+            base.HitEnemy(0, playerWhoHit, playHitSFX, hitID);
+            _shovelHitsRemaining = Mathf.Max(0, _shovelHitsRemaining - 1);
+            enemyHP = _shovelHitsRemaining;
+            PluginLog($"Ganvest was hit. Health remaining: {enemyHP}/4.");
 
-            if (enemyHP <= 0 && !isEnemyDead)
+            if (_shovelHitsRemaining <= 0 && !isEnemyDead)
             {
                 if (searchCoroutine != null)
                     StopCoroutine(searchCoroutine);
                 KillEnemyOnOwnerClient();
-                PluginLog("Ganvest was killed after three hits.");
+                PluginLog("Ganvest was killed after four hits.");
             }
         }
 
