@@ -72,7 +72,7 @@
 1. Run Blender 4.5 LTS script; inspect and refine mesh weights/actions; produce FBX and `.blend`.
 2. Use the MIT `LC-ExampleEnemy` Unity project to create the real prefab and `EnemyType` ScriptableObject. Preserve the required network, navigation, collision, scan and map components.
 3. Build Windows AssetBundle with Unity 2022.3.9f1.
-4. Supply three original or licensed 16-bit PCM WAV files: `pepe.wav`, `shneine.wav`, `fa.wav`.
+4. Supply six original or licensed 16-bit PCM WAV files: `fa.wav`, `pepe.wav`, `sheine.wav`, `watafa.wav`, `tongue_twister.wav`, and `random_phrases.wav`.
 5. Build the DLL with the installed game libraries, confirm NetcodePatcher success, load in Lethal Company, and complete the two-player test plan.
 
 The project is still a development prototype and is not an installable release. The current execution environment does not contain Blender, .NET SDK, Unity Editor, Lethal Company game assemblies, or the game itself, so those release blockers cannot honestly be marked as complete here.
@@ -84,3 +84,12 @@ The project is still a development prototype and is not an installable release. 
 - Blender 5.x uses `BLENDER_EEVEE`; Blender 4.x uses `BLENDER_EEVEE_NEXT`. The generator now selects an engine actually supported by the running Blender build.
 - The offline validator checks that both identifiers and runtime enum detection remain present.
 - Python syntax and project validation were rerun after this change. Actual Blender execution/export still needs to be confirmed on the user's Windows installation.
+
+
+## 0.4.0 release scope
+
+- Ganvest health is now exactly four shovel contacts; Pepe minions retain their own three-hit health.
+- The Ganvest ScanNode header is `Ganvest`.
+- The plugin checks `BepInEx.cfg` at startup and safely enables `[Chainloader] HideManagerGameObject` only when it is false. This is persisted for the next game launch.
+- The six WAV slots are integrated: four event callouts, the special-summon tongue twister, and silence-split ambient phrase bank.
+- A Thunderstore manifest and ZIP packaging script are included. The six user-owned WAV binaries, local patched DLL and Unity AssetBundle are still required before the package can be generated and published.
