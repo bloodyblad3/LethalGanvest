@@ -26,9 +26,9 @@ namespace GanvestCompany
         {
             new[] { "fa.wav" },
             new[] { "pepe.wav" },
-            new[] { "sheine.wav", "shene.wav", "shneine.wav" },
+            new[] { "shneine.wav", "sheine.wav", "shene.wav" },
             new[] { "watafa.wav" },
-            new[] { "tongue_twister.wav", "ehali_pepe.wav" }
+            new[] { "ehal-pepe-rmx.wav", "tongue_twister.wav", "ehali_pepe.wav" }
         };
 
         internal static GanvestRuntimeHost? Instance { get; private set; }
@@ -186,8 +186,10 @@ namespace GanvestCompany
 
             GanvestPlugin.VoiceClips = loaded;
 
-            string randomPhrasesPath = Path.Combine(audioDirectory, "random_phrases.wav");
-            if (File.Exists(randomPhrasesPath))
+            string? randomPhrasesPath = FindAudioFile(
+                audioDirectory,
+                new[] { "koko-shneine-pepe.wav", "random_phrases.wav" });
+            if (randomPhrasesPath != null)
             {
                 AudioClip[]? phrases = null;
                 string? error = null;
@@ -204,18 +206,18 @@ namespace GanvestCompany
                 if (phrases != null && phrases.Length > 0)
                 {
                     GanvestPlugin.RandomPhraseClips = phrases;
-                    _logger?.LogInfo($"Loaded random Ganvest phrase bank: {phrases.Length} phrase segment(s) from random_phrases.wav.");
+                    _logger?.LogInfo($"Loaded random Ganvest phrase bank: {phrases.Length} phrase segment(s) from {Path.GetFileName(randomPhrasesPath)}.");
                 }
                 else
                 {
                     GanvestPlugin.RandomPhraseClips = Array.Empty<AudioClip>();
-                    LogWarning($"Could not split random_phrases.wav: {error ?? "no usable audio segments were found"}.");
+                    LogWarning($"Could not split {Path.GetFileName(randomPhrasesPath)}: {error ?? "no usable audio segments were found"}.");
                 }
             }
             else
             {
                 GanvestPlugin.RandomPhraseClips = Array.Empty<AudioClip>();
-                LogWarning($"Random phrase audio is missing: {randomPhrasesPath}");
+                LogWarning($"Random phrase audio is missing. Expected koko-shneine-pepe.wav or random_phrases.wav in '{audioDirectory}'.");
             }
 
             int loadedCount = 0;
