@@ -151,7 +151,7 @@ namespace GanvestCompany
             _nextMoodCheck = Time.time + RandomSeconds(3f, 6f);
             _nextVoiceAt = Time.time + RandomSeconds(3f, 7f);
 
-            if (IsOwner)
+            if (IsServer && IsOwner)
             {
                 currentBehaviourStateIndex = (int)Mood.Wandering;
                 if (agent != null)
@@ -183,7 +183,7 @@ namespace GanvestCompany
                 return;
             }
 
-            if (!IsOwner || stunNormalizedTimer > 0f)
+            if (!IsServer || !IsOwner || stunNormalizedTimer > 0f)
                 return;
 
             if (_stunAnimationEndsAt > 0f && Time.time >= _stunAnimationEndsAt)
@@ -220,7 +220,7 @@ namespace GanvestCompany
         {
             base.DoAIInterval();
 
-            if (isEnemyDead || !IsOwner || StartOfRound.Instance == null || StartOfRound.Instance.allPlayersDead)
+            if (isEnemyDead || !IsServer || !IsOwner || StartOfRound.Instance == null || StartOfRound.Instance.allPlayersDead)
                 return;
 
             if (_isObserving)
@@ -274,6 +274,9 @@ namespace GanvestCompany
 
         private void BeginObserve(PlayerControllerB player)
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             if (currentSearch != null)
                 StopSearch(currentSearch);
 
@@ -379,6 +382,9 @@ namespace GanvestCompany
 
         private void BeginHunt()
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             if (currentSearch != null)
                 StopSearch(currentSearch);
 
@@ -397,6 +403,9 @@ namespace GanvestCompany
 
         private void BeginSummon()
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             if (Time.time < _stunAnimationEndsAt)
                 return;
 
@@ -452,7 +461,7 @@ namespace GanvestCompany
 
         private void SpawnPepeGroup(int requestedCount)
         {
-            if (!IsOwner || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+            if (!IsServer || !IsOwner || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
                 return;
 
             GameObject? pepePrefab = GanvestPlugin.PepePrefab;
@@ -517,6 +526,9 @@ namespace GanvestCompany
 
         private void TryStunPlayer(PlayerControllerB player)
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             ulong clientId = player.playerClientId;
             if (StunCooldowns.TryGetValue(clientId, out float readyAt) && Time.time < readyAt)
                 return;
@@ -590,6 +602,9 @@ namespace GanvestCompany
 
         private void PlayEscapeWhisper(PlayerControllerB player)
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             ulong clientId = player.playerClientId;
             WhisperClientRpc(clientId, new ClientRpcParams
             {
@@ -693,6 +708,9 @@ namespace GanvestCompany
 
         private void BeginDance()
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             _danceEndsAt = Time.time + RandomSeconds(DanceMinDuration, DanceMaxDuration);
             if (currentSearch != null)
                 StopSearch(currentSearch);
@@ -711,6 +729,9 @@ namespace GanvestCompany
 
         private void SwitchToWandering()
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             _isObserving = false;
             _isSummoning = false;
             _pendingSummonCount = 0;
@@ -758,7 +779,7 @@ namespace GanvestCompany
             if (isEnemyDead)
                 return;
 
-            if (!IsOwner)
+            if (!IsServer || !IsOwner)
             {
                 base.HitEnemy(force, playerWhoHit, playHitSFX, hitID);
                 return;
@@ -884,6 +905,9 @@ namespace GanvestCompany
 
         private void PlayScheduledVoice()
         {
+            if (!IsServer || !IsOwner || !IsSpawned)
+                return;
+
             AudioClip[] clips = GanvestPlugin.VoiceClips;
             AudioClip? ambientVoice = GanvestPlugin.AmbientVoiceClip;
 
