@@ -134,7 +134,7 @@ See [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) for the complete final verification
 After the local Release build has produced a NetcodePatcher-processed DLL and Unity has built the Windows AssetBundle, place all six valid recordings in `Audio/` and run:
 
 ```powershell
-.\\tools\\package-thunderstore.ps1 -Version 0.4.0
+.\tools\package-thunderstore.ps1 -Version 0.4.0
 ```
 
 The packager creates `dist/bloodyblad3-GanvestCompany-0.4.0.zip` with the required Thunderstore manifest, generated 256×256 icon, README, plugin DLL, AssetBundle and six WAV files. Upload that ZIP to Thunderstore's Lethal Company community to publish it; it will then appear in Thunderstore Mod Manager's online list.
