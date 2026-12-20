@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using GameNetcodeStuff;
 using BepInEx;
 using BepInEx.Logging;
 using LethalLib.Modules;
