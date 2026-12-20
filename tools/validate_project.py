@@ -169,6 +169,28 @@ for token in (
         errors.append(f"Ganvest AI is missing expected animation/network contract: {token}")
 if ai.count("PlayAnimationClientRpc(") != 1:
     errors.append("Internal animation transitions must use SetAnimationState; keep only the public compatibility RPC declaration")
+
+# The rare-scare scheduler must remain a presentation-only side path. It must not
+# mutate Ganvest's existing target, behaviour state, NavMesh path, or Animator.
+scheduler_start = ai.find("private void TickJumpscareScheduler()")
+selector_start = ai.find("private PlayerControllerB? SelectNearbyJumpscareTarget()", scheduler_start + 1)
+if scheduler_start < 0 or selector_start < 0:
+    errors.append("Server-side jumpscare scheduler or target-selection method is missing")
+else:
+    scheduler_source = ai[scheduler_start:selector_start]
+    for forbidden in (
+        "SetAnimationState(",
+        "ApplyAnimationTrigger(",
+        "SwitchToBehaviourClientRpc(",
+        "SetDestinationToPosition(",
+        "currentBehaviourStateIndex",
+        "_isObserving",
+        "_isSummoning",
+        "agent.",
+        "targetPlayer =",
+    ):
+        if forbidden in scheduler_source:
+            errors.append(f"Jumpscare scheduler must not alter normal AI/Animator behavior: {forbidden}")
 if "SetTrigger(\"" in ai or "ResetTrigger(\"" in ai:
     errors.append("Animator triggers must use cached hashes, not string overloads")
 if "DamagePlayer(" in strip_csharp_literals(ai):
@@ -232,6 +254,53 @@ if "method.Invoke(null, null)" not in plugin or "!method.IsStatic" not in plugin
 if "TargetInvocationException" not in plugin:
     errors.append("NetcodePatcher reflection invocation must catch target exceptions")
 
+# Rare jumpscare is enabled by default, uses maximum local volume, and has a 30s cooldown by default.
+for token in (
+    'Config.Bind("Jumpscare", "Enabled", true',
+    'Config.Bind("Jumpscare", "Volume", 1f',
+    'Config.Bind("Jumpscare", "Delay", 0.25f',
+    'Config.Bind("Jumpscare", "Cooldown", 30f',
+    "AcceptableValueRange<float>(0f, 1f)",
+    "AcceptableValueRange<float>(0f, 2f)",
+    "AcceptableValueRange<float>(30f, 300f)",
+):
+    if token not in plugin:
+        errors.append(f"Jumpscare config is missing its safe default or range: {token}")
+
+# Server scheduling uses its own timer/RNG, an eligible nearby player, a shared
+# cooldown and a client-targeted RPC. The normal AI RNG and state remain separate.
+for token in (
+    "private const float JumpscareCheckMinInterval = 25f;",
+    "private const float JumpscareCheckMaxInterval = 35f;",
+    "private const float JumpscareRange = 10f;",
+    "private const double JumpscareChance = 0.40;",
+    "private static readonly Dictionary<ulong, float> JumpscareCooldowns",
+    "private System.Random _jumpscareRandom",
+    "_nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();",
+    "TickJumpscareScheduler();",
+    "private void TickJumpscareScheduler()",
+    "private PlayerControllerB? SelectNearbyJumpscareTarget()",
+    "JumpscareCooldowns[clientId] = Time.time + cooldown;",
+    "Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }",
+):
+    if token not in ai:
+        errors.append(f"Jumpscare server/network contract is missing: {token}")
+
+rpc_declaration = ai.find("private void JumpscareClientRpc(")
+rpc_start = ai.rfind("[ClientRpc]", 0, rpc_declaration) if rpc_declaration >= 0 else -1
+rpc_end = ai.find("[ClientRpc]", rpc_declaration + 1) if rpc_declaration >= 0 else -1
+jumpscare_rpc = ai[rpc_start:rpc_end] if rpc_start >= 0 and rpc_end > rpc_start else ""
+for token in (
+    "localPlayer.playerClientId != clientId",
+    "localPlayer.isPlayerDead",
+    "GanvestPlugin.EnableJumpscare.Value",
+    "GanvestRuntimeHost.PlayJumpscare(delay, volume)",
+):
+    if token not in jumpscare_rpc:
+        errors.append(f"Targeted jumpscare RPC is missing receiver-side validation: {token}")
+if not jumpscare_rpc:
+    errors.append("Jumpscare ClientRpc declaration is missing or malformed")
+
 runtime_host = sources.get("GanvestRuntimeHost.cs", "")
 for token in (
     'new GameObject("LethalGanvest_IsolatedRuntime")',
@@ -251,6 +320,41 @@ for name in audio_names:
         errors.append(f"Runtime host does not reference required voice asset: {name}")
 if "CreateAudioClip(\"Ganvest_AmbientVoice\"" not in runtime_host:
     errors.append("Runtime host must load the complete ambient WAV as one intact clip")
+
+# Jumpscare voice selection must favor Pepe 4/10 times and randomly choose
+# among the other short voice clips for the remaining 6/10 outcomes.
+for token in (
+    "JumpscarePepeVoiceClipIndex = 1;",
+    "JumpscareOtherVoiceClipIndices = { 0, 2, 3 };",
+    "UnityEngine.Random.Range(0, 10) < 4",
+    "UnityEngine.Random.Range(0, alternativeCount)",
+    "With the full voice bank this is exactly 4/10 Pepe and 6/10 other clips.",
+):
+    if token not in runtime_host:
+        errors.append(f"Jumpscare random voice distribution is missing: {token}")
+
+# The screen effect is strictly local presentation: no camera manipulation,
+# strobing, input lock, or gameplay time-scale changes.
+for token in (
+    "internal static void PlayJumpscare(float delay, float volume)",
+    "RenderMode.ScreenSpaceOverlay",
+    "canvas.sortingOrder = 32760",
+    "_jumpscareFaceImage.preserveAspect = true",
+    "_jumpscareAudioSource.spatialBlend = 0f",
+    "WaitForSecondsRealtime(clampedDelay)",
+    "Time.unscaledDeltaTime",
+    "HasLivingLocalPlayer()",
+    "SceneManager.sceneUnloaded += OnSceneUnloaded",
+    "SceneManager.sceneUnloaded -= OnSceneUnloaded",
+    "StopJumpscarePresentation()",
+    "Destroy(_jumpscareFaceSprite)",
+    "Destroy(_jumpscareFaceTexture)",
+):
+    if token not in runtime_host:
+        errors.append(f"Local jumpscare presentation/lifecycle contract is missing: {token}")
+for forbidden in ("Camera.main", "transform.Rotate(", "Time.timeScale", "disableMoveInput"):
+    if forbidden in runtime_host:
+        errors.append(f"Jumpscare presenter must not manipulate camera/input/game time: {forbidden}")
 
 # No Harmony patches are currently part of this mod; fail CI if one is introduced
 # without a deliberate compatibility review.

@@ -63,10 +63,20 @@ The BepInEx configuration file remains `BepInEx/config/com.ganvestcompany.ganves
 | `Combat/LegBreakChancePercent` | 10% | Chance of a persistent limp after a stun |
 | `Audio/PepeSoundVolume` | 0.75 | Generated Pepe sound volume |
 | `Audio/VoiceVolume` | 0.95 | Ganvest voice volume |
+| `Jumpscare/Enabled` | true | Enable rare Ganvest screen scares; host schedules them and each client can opt out locally |
+| `Jumpscare/Volume` | 1.0 | Local jumpscare voice volume (maximum) |
+| `Jumpscare/Delay` | 0.25 s | Local delay before the screen effect |
+| `Jumpscare/Cooldown` | 30 s | Server cooldown per player shared by all Ganvest instances |
 
 `Spawning/Rarity` is a relative weight in the indoor-enemy selection pool, not a fixed percentage. The default is 60; the actual selection probability depends on the moon and its other registered enemies. `GanvestEnemyType` retains `PowerLevel = 1` and `MaxCount = 2`, so this does not allow unlimited Ganvest spawns.
 
-Existing BepInEx config values are preserved when defaults change. Existing profiles that still have `Spawning/Rarity = 8` must change it to `60` manually to use the new default. For consistent multiplayer behavior, change combat settings on the host.
+Existing BepInEx config values are preserved when defaults change. Existing profiles that still have `Spawning/Rarity = 8` must change it to `60` manually to use the new default. Profiles created while the jumpscare was disabled may still have `Jumpscare/Enabled = false`; change it to `true` manually because BepInEx does not overwrite saved values when a default changes. Older profiles with `Jumpscare/Volume = 0.35` can change it to `1.0` for maximum volume, and profiles with `Jumpscare/Cooldown = 60` or `90` can change it to `30` to use the new cooldown default. For consistent multiplayer behavior, change combat settings on the host.
+
+### Rare jumpscare (enabled by default)
+
+The host must have `Jumpscare/Enabled = true` for the server to schedule scares. Each client must also have it enabled to display the effect; any client can opt out locally by setting it to `false`. Each active Ganvest checks at random 25–35 second intervals. If one or more living players are within 10 metres and not on cooldown, Ganvest selects one of them; that player then has a 40% chance of receiving the scare. The 30-second cooldown is shared per player across all Ganvest instances, so another Ganvest cannot immediately scare the same player.
+
+The selected player sees a dark overlay and a procedurally drawn Ganvest portrait while a randomly selected voice clip plays: 40% of scares use `pepe.wav`; the remaining 60% are split evenly between `fa.wav`, `shneine.wav`, and `watafa.wav`. The long `ehal-pepe-rmx.wav` remains reserved for the special summon. The visual lasts about 0.64 seconds, after the default 0.25-second delay. It does not deal damage, stun or lock controls, shake the camera, change game speed, or use flashing/strobing effects. The presentation is cancelled if the player dies or the scene unloads. The default `Jumpscare/Volume = 1.0` is the maximum value exposed by the mod; lower it if the voice is too loud.
 
 ## Build from source (Windows)
 

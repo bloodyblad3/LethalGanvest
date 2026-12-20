@@ -68,6 +68,10 @@ namespace GanvestCompany
         private const int NormalSummonCount = 2;
         private const int SpecialSummonCount = 3;
         private const float StunRange = 2.35f;
+        private const float JumpscareCheckMinInterval = 25f;
+        private const float JumpscareCheckMaxInterval = 35f;
+        private const float JumpscareRange = 10f;
+        private const double JumpscareChance = 0.40;
 
         private const int VoiceFa = 0;
         private const int VoicePepe = 1;
@@ -76,7 +80,9 @@ namespace GanvestCompany
         private const int VoiceTongueTwister = 4;
 
         private static readonly Dictionary<ulong, float> StunCooldowns = new Dictionary<ulong, float>();
+        private static readonly Dictionary<ulong, float> JumpscareCooldowns = new Dictionary<ulong, float>();
         private System.Random _random = new System.Random(1);
+        private System.Random _jumpscareRandom = new System.Random();
         private AudioSource? _voiceSource;
         private float _nextMoodCheck;
         private float _nextVoiceAt;
@@ -88,6 +94,7 @@ namespace GanvestCompany
         private float _nextStunCheckAt;
         private float _stunAnimationEndsAt;
         private float _talkAnimationEndsAt;
+        private float _nextJumpscareCheckAt;
         private ulong _observedPlayerId;
         private bool _isObserving;
         private bool _isSummoning;
@@ -153,6 +160,9 @@ namespace GanvestCompany
             int mapSeed = StartOfRound.Instance != null ? StartOfRound.Instance.randomMapSeed : 1;
             int instanceSeed = unchecked((mapSeed * 397) ^ thisEnemyIndex ^ Guid.NewGuid().GetHashCode() ^ Environment.TickCount ^ Time.frameCount);
             _random = new System.Random(instanceSeed);
+            int jumpscareSeed = unchecked((mapSeed * 911) ^ (thisEnemyIndex * 131) ^ Guid.NewGuid().GetHashCode() ^ Time.frameCount);
+            _jumpscareRandom = new System.Random(jumpscareSeed);
+            _nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();
             PluginLog($"Ganvest random stream initialized for instance {thisEnemyIndex}.");
 
             _voiceSource = creatureVoice != null ? creatureVoice : GetComponent<AudioSource>();
@@ -235,6 +245,8 @@ namespace GanvestCompany
             if (isEnemyDead || !IsServer || !IsOwner || StartOfRound.Instance == null || StartOfRound.Instance.allPlayersDead)
                 return;
 
+            TickJumpscareScheduler();
+
             if (_isObserving)
             {
                 TickObserving();
@@ -256,6 +268,62 @@ namespace GanvestCompany
                     SwitchToWandering();
                     break;
             }
+        }
+
+        private void TickJumpscareScheduler()
+        {
+            if (!IsServer || !IsOwner || !IsSpawned || isEnemyDead)
+                return;
+
+            if (Time.time < _nextJumpscareCheckAt)
+                return;
+
+            _nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();
+
+            if (GanvestPlugin.EnableJumpscare == null || !GanvestPlugin.EnableJumpscare.Value)
+                return;
+
+            PlayerControllerB? target = SelectNearbyJumpscareTarget();
+            if (target == null || _jumpscareRandom.NextDouble() >= JumpscareChance)
+                return;
+
+            ulong clientId = target.playerClientId;
+            float cooldown = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareCooldown, 30f), 30f, 300f);
+            JumpscareCooldowns[clientId] = Time.time + cooldown;
+
+            JumpscareClientRpc(clientId, new ClientRpcParams
+            {
+                Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }
+            });
+        }
+
+        private PlayerControllerB? SelectNearbyJumpscareTarget()
+        {
+            StartOfRound? round = StartOfRound.Instance;
+            if (round == null || round.allPlayersDead || round.allPlayerScripts == null)
+                return null;
+
+            List<PlayerControllerB> candidates = new List<PlayerControllerB>();
+            float maximumDistanceSquared = JumpscareRange * JumpscareRange;
+
+            foreach (PlayerControllerB player in round.allPlayerScripts)
+            {
+                if (!IsValidTarget(player))
+                    continue;
+
+                if (JumpscareCooldowns.TryGetValue(player.playerClientId, out float readyAt) && Time.time < readyAt)
+                    continue;
+
+                if ((player.transform.position - transform.position).sqrMagnitude > maximumDistanceSquared)
+                    continue;
+
+                candidates.Add(player);
+            }
+
+            if (candidates.Count == 0)
+                return null;
+
+            return candidates[_jumpscareRandom.Next(candidates.Count)];
         }
 
         private void TickWandering()
@@ -571,6 +639,23 @@ namespace GanvestCompany
             }
 
             PluginLog($"Ganvest stunned a player for {stunDuration:0.00}s.");
+        }
+
+        [ClientRpc]
+        private void JumpscareClientRpc(ulong clientId, ClientRpcParams clientRpcParams = default)
+        {
+            if (GanvestPlugin.EnableJumpscare == null || !GanvestPlugin.EnableJumpscare.Value)
+                return;
+
+            PlayerControllerB? localPlayer = GameNetworkManager.Instance != null
+                ? GameNetworkManager.Instance.localPlayerController
+                : null;
+            if (localPlayer == null || localPlayer.playerClientId != clientId || localPlayer.isPlayerDead)
+                return;
+
+            float delay = Mathf.Clamp(ConfigValue(GanvestPlugin.JumpscareDelay, 0.25f), 0f, 2f);
+            float volume = Mathf.Clamp01(ConfigValue(GanvestPlugin.JumpscareVolume, 1f));
+            GanvestRuntimeHost.PlayJumpscare(delay, volume);
         }
 
         [ClientRpc]
@@ -962,6 +1047,12 @@ namespace GanvestCompany
         private float RandomSeconds(float minimum, float maximum)
         {
             return minimum + (float)_random.NextDouble() * (maximum - minimum);
+        }
+
+        private float NextJumpscareCheckInterval()
+        {
+            return JumpscareCheckMinInterval +
+                (float)_jumpscareRandom.NextDouble() * (JumpscareCheckMaxInterval - JumpscareCheckMinInterval);
         }
 
         private static float ConfigValue(BepInEx.Configuration.ConfigEntry<float> entry, float fallback)

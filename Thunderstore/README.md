@@ -24,6 +24,12 @@ For multiplayer, every player should use the same mod version so enemy and Pepe 
 
 BepInEx settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig users can also edit these settings in its in-game menu. The old BepInEx GUID is deliberately retained so an update from the previous Ganvest Company build keeps its existing configuration.
 
+### Rare jumpscare (enabled by default)
+
+The host must have `Jumpscare/Enabled = true` to schedule events, and each client must also have it enabled to display the effect. Clients can opt out independently by setting it to `false`. Each Ganvest checks at random 25–35 second intervals. If a living player is within 10 metres and off cooldown, one player is selected and has a 40% chance of receiving the scare. A shared 30-second per-player cooldown applies across all Ganvest instances.
+
+The selected player sees a brief dark overlay and a procedurally drawn portrait with a random voice clip: `pepe.wav` is chosen for 40% of scares; the other 60% are split evenly between `fa.wav`, `shneine.wav`, and `watafa.wav`. The long `ehal-pepe-rmx.wav` remains reserved for the special summon. The screen effect lasts about 0.64 seconds after the default 0.25-second delay. It does not deal damage, stun, lock controls, shake the camera, alter game speed, or flash/strobe. It stops if the player dies or the scene unloads. The default `Jumpscare/Volume = 1.0` is the maximum value exposed by the mod; reduce it if needed. Existing BepInEx profiles preserve saved values: set `Jumpscare/Enabled = true` manually if an older profile still has it set to `false`, set `Jumpscare/Volume = 1.0` if it still has `0.35`, and set `Jumpscare/Cooldown = 30` if it still has `60` or `90`.
+
 ## Compatibility
 
 - Lethal Company
