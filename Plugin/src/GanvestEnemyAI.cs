@@ -68,6 +68,10 @@ namespace GanvestCompany
         private const int NormalSummonCount = 2;
         private const int SpecialSummonCount = 3;
         private const float StunRange = 2.35f;
+        private const float JumpscareCheckMinInterval = 45f;
+        private const float JumpscareCheckMaxInterval = 60f;
+        private const float JumpscareRange = 10f;
+        private const double JumpscareChance = 0.10;
 
         private const int VoiceFa = 0;
         private const int VoicePepe = 1;
@@ -77,6 +81,7 @@ namespace GanvestCompany
 
         private static readonly Dictionary<ulong, float> StunCooldowns = new Dictionary<ulong, float>();
         private System.Random _random = new System.Random(1);
+        private System.Random _jumpscareRandom = new System.Random();
         private AudioSource? _voiceSource;
         private float _nextMoodCheck;
         private float _nextVoiceAt;
@@ -88,6 +93,7 @@ namespace GanvestCompany
         private float _nextStunCheckAt;
         private float _stunAnimationEndsAt;
         private float _talkAnimationEndsAt;
+        private float _nextJumpscareCheckAt;
         private ulong _observedPlayerId;
         private bool _isObserving;
         private bool _isSummoning;
@@ -153,6 +159,9 @@ namespace GanvestCompany
             int mapSeed = StartOfRound.Instance != null ? StartOfRound.Instance.randomMapSeed : 1;
             int instanceSeed = unchecked((mapSeed * 397) ^ thisEnemyIndex ^ Guid.NewGuid().GetHashCode() ^ Environment.TickCount ^ Time.frameCount);
             _random = new System.Random(instanceSeed);
+            int jumpscareSeed = unchecked((mapSeed * 911) ^ (thisEnemyIndex * 131) ^ Guid.NewGuid().GetHashCode() ^ Time.frameCount);
+            _jumpscareRandom = new System.Random(jumpscareSeed);
+            _nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();
             PluginLog($"Ganvest random stream initialized for instance {thisEnemyIndex}.");
 
             _voiceSource = creatureVoice != null ? creatureVoice : GetComponent<AudioSource>();
@@ -962,6 +971,12 @@ namespace GanvestCompany
         private float RandomSeconds(float minimum, float maximum)
         {
             return minimum + (float)_random.NextDouble() * (maximum - minimum);
+        }
+
+        private float NextJumpscareCheckInterval()
+        {
+            return JumpscareCheckMinInterval +
+                (float)_jumpscareRandom.NextDouble() * (JumpscareCheckMaxInterval - JumpscareCheckMinInterval);
         }
 
         private static float ConfigValue(BepInEx.Configuration.ConfigEntry<float> entry, float fallback)
