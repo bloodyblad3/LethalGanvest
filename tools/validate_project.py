@@ -217,8 +217,11 @@ for path in [ROOT / "README.md", ROOT / "docs/UNITY_ASSET_SETUP.md", ROOT / "Art
     content = path.read_text(encoding="utf-8")
     if unity_editor not in content:
         errors.append(f"Unity editor version {unity_editor} missing from {path.relative_to(ROOT)}")
-if patcher_unity not in (ROOT / "Plugin/GanvestCompany.csproj").read_text(encoding="utf-8"):
+csproj_content = (ROOT / "Plugin/GanvestCompany.csproj").read_text(encoding="utf-8")
+if patcher_unity not in csproj_content:
     errors.append("NetcodePatcher CLI compatibility target is missing from csproj")
+if "'$(Configuration)' == 'Release' and '$(CI)' != 'true'" not in csproj_content:
+    errors.append("NetcodePatcher must be skipped in CI and run only in the local game environment")
 
 unity_builder = (ROOT / "UnityProject/Assets/Editor/BuildGanvestBundle.cs").read_text(encoding="utf-8")
 for token in ["GanvestEnemyType", "GanvestPepe", "GanvestPepeAI", '"ganvestcompany"', "BuildTarget.StandaloneWindows64", "BuildPipeline.BuildAssetBundles"]:
