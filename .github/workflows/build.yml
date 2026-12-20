@@ -1,0 +1,22 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  plugin-build:
+    runs-on: windows-latest
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore local tools
+        run: dotnet tool restore --tool-manifest Plugin/.config/dotnet-tools.json
+      - name: Restore project
+        run: dotnet restore Plugin/GanvestCompany.csproj
+      - name: Build and NetcodePatch plugin
+        run: dotnet build Plugin/GanvestCompany.csproj --configuration Release --no-restore /p:CI=true

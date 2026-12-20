@@ -1,0 +1,293 @@
+========== GANVEST DEEP UNITY PREFAB AUDIT ==========
+Unity: 2022.3.9f1
+Project: D:\LethalMods\GanvestCompany\UnityProject
+Generated: 2026-12-20 08:03:54
+NOTE: Read-only inspection. No Unity assets are modified.
+
+--- MODEL IMPORT / AVATAR / CLIPS ---
+MODEL: Assets/GanvestCompany/Models/Ganvest_Cursed_Rigged.fbx
+animationType=Generic importAnimation=True avatarSetup=CreateFromThisModel avatarSource=
+scaleFactor=1 meshCompression=Off
+AVATAR: Ganvest_Cursed_RiggedAvatar isValid=True isHuman=False
+CLIP: Ganvest_Cursed_Rig|Attack length=0,75s frameRate=24 legacy=False loop=False
+CLIP: Ganvest_Cursed_Rig|Dance length=1,958s frameRate=24 legacy=False loop=True
+CLIP: Ganvest_Cursed_Rig|Death length=1,125s frameRate=24 legacy=False loop=False
+CLIP: Ganvest_Cursed_Rig|Idle length=1,958s frameRate=24 legacy=False loop=True
+CLIP: Ganvest_Cursed_Rig|Run length=0,5s frameRate=24 legacy=False loop=True
+CLIP: Ganvest_Cursed_Rig|Walk length=0,667s frameRate=24 legacy=False loop=True
+IMPORTER: Assets/GanvestCompany/Models/Ganvest_Cursed_Rigged.fbx bundle='' variant='' labels=[]
+
+--- GANVEST PREFAB ---
+PREFAB: Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab
+Root: GanvestEnemyObj active=True tag=Untagged layer=Enemies
+-- ROOT COMPONENTS --
+COMPONENT: UnityEngine.Transform enabled=n/a
+COMPONENT: UnityEngine.AI.NavMeshAgent enabled=True
+COMPONENT: Unity.Netcode.NetworkObject enabled=True
+COMPONENT: GanvestCompany.GanvestEnemyAI enabled=True
+-- GANVEST AI SERIALIZED FIELDS --
+  PROPERTY: m_Script = GanvestEnemyAI (MonoScript) @ Assets/Plugins/GanvestCompany.dll
+  PROPERTY: enemyType = GanvestEnemyType (EnemyType) @ Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset
+  PROPERTY: skinnedMeshRenderers = Array size=1
+  PROPERTY: meshRenderers = Array size=0
+  PROPERTY: creatureAnimator = GanvestModel (Animator) @ 
+  PROPERTY: creatureVoice = CreatureVoice (AudioSource) @ 
+  PROPERTY: creatureSFX = CreatureSFX (AudioSource) @ 
+  PROPERTY: eye = Eye (Transform) @ 
+  PROPERTY: dieSFX = NULL
+  PROPERTY: enemyBehaviourStates = Array size=3
+  PROPERTY: currentBehaviourState = Generic
+  PROPERTY: currentBehaviourStateIndex = 0
+  PROPERTY: previousBehaviourStateIndex = 0
+  PROPERTY: currentOwnershipOnThisClient = 0
+  PROPERTY: isInsidePlayerShip = False
+  PROPERTY: AIIntervalTime = 0,2
+  PROPERTY: inSpecialAnimation = False
+  PROPERTY: inSpecialAnimationWithPlayer = NULL
+  PROPERTY: agent = NULL
+  PROPERTY: allAINodes = Array size=0
+  PROPERTY: targetNode = NULL
+  PROPERTY: favoriteSpot = NULL
+  PROPERTY: thisEnemyIndex = 0
+  PROPERTY: isClientCalculatingAI = False
+  PROPERTY: updatePositionThreshold = 0
+  PROPERTY: targetPlayer = NULL
+  PROPERTY: movingTowardsTargetPlayer = False
+  PROPERTY: moveTowardsDestination = False
+  PROPERTY: destination = Vector3
+  PROPERTY: addPlayerVelocityToDestination = 0
+  PROPERTY: syncMovementSpeed = 0
+  PROPERTY: timeSinceSpawn = 0
+  PROPERTY: exitVentAnimationTime = 0
+  PROPERTY: ventAnimationFinished = False
+  PROPERTY: isEnemyDead = False
+  PROPERTY: daytimeEnemyLeaving = False
+  PROPERTY: enemyHP = 0
+  PROPERTY: nodesTempArray = Array size=0
+  PROPERTY: openDoorSpeedMultiplier = 0
+  PROPERTY: useSecondaryAudiosOnAnimatedObjects = False
+  PROPERTY: currentSearch = Generic
+  PROPERTY: DebugEnemy = False
+  PROPERTY: stunnedIndefinitely = 0
+  PROPERTY: stunNormalizedTimer = 0
+  PROPERTY: postStunInvincibilityTimer = 0
+  PROPERTY: stunnedByPlayer = NULL
+  PROPERTY: debugEnemyAI = False
+  PROPERTY: isOutside = False
+  PROPERTY: hitsPhysicsObjects = False
+  PROPERTY: gotFarthestNodeAsync = False
+NAVMESH: enabled=True speed=3,5 angularSpeed=120 acceleration=8 radius=0,7 height=2 baseOffset=0 stoppingDistance=0 updatePosition=True updateRotation=True
+NETWORK OBJECT: present
+-- HIERARCHY / IMPORTANT COMPONENTS --
+NODE: GanvestEnemyObj active=True tag=Untagged layer=Enemies
+  COMPONENT: UnityEngine.AI.NavMeshAgent enabled=True
+  COMPONENT: Unity.Netcode.NetworkObject enabled=True
+  COMPONENT: GanvestCompany.GanvestEnemyAI enabled=True
+NODE: GanvestEnemyObj/GanvestModel active=True tag=Untagged layer=Default
+ANIMATOR @ GanvestEnemyObj/GanvestModel: enabled=True applyRootMotion=False cullingMode=AlwaysAnimate avatar=Ganvest_Cursed_RiggedAvatar avatarValid=True controller=GanvestAnimator
+  CONTROLLER TYPE: UnityEditor.Animations.AnimatorController clips=6
+  CONTROLLER CLIP: Ganvest_Cursed_Rig|Idle length=1,958s loop=True legacy=False
+  CONTROLLER CLIP: Ganvest_Cursed_Rig|Walk length=0,667s loop=True legacy=False
+  CONTROLLER CLIP: Ganvest_Cursed_Rig|Run length=0,5s loop=True legacy=False
+  CONTROLLER CLIP: Ganvest_Cursed_Rig|Dance length=1,958s loop=True legacy=False
+  CONTROLLER CLIP: Ganvest_Cursed_Rig|Attack length=0,75s loop=False legacy=False
+  CONTROLLER CLIP: Ganvest_Cursed_Rig|Death length=1,125s loop=False legacy=False
+  PARAMETER: Idle type=Trigger defaultBool=False defaultFloat=0 defaultInt=0
+  PARAMETER: Walk type=Trigger defaultBool=False defaultFloat=0 defaultInt=0
+  PARAMETER: Run type=Trigger defaultBool=False defaultFloat=0 defaultInt=0
+  PARAMETER: Dance type=Trigger defaultBool=False defaultFloat=0 defaultInt=0
+  PARAMETER: Attack type=Trigger defaultBool=False defaultFloat=0 defaultInt=0
+  PARAMETER: KillEnemy type=Trigger defaultBool=False defaultFloat=0 defaultInt=0
+  LAYER[0]: Base Layer weight=0 blending=Override defaultState=Idle
+    STATE: Idle motion=Ganvest_Cursed_Rig|Idle speed=1 tag= writeDefaults=True
+    STATE: Walk motion=Ganvest_Cursed_Rig|Walk speed=1 tag= writeDefaults=True
+    STATE: Run motion=Ganvest_Cursed_Rig|Run speed=1 tag= writeDefaults=True
+    STATE: Dance motion=Ganvest_Cursed_Rig|Dance speed=1 tag= writeDefaults=True
+    STATE: Attack motion=Ganvest_Cursed_Rig|Attack speed=1 tag= writeDefaults=True
+      TRANSITION: -> Run exitTime=True:0,95 duration=0,08 interruption=None conditions=[]
+    STATE: Death motion=Ganvest_Cursed_Rig|Death speed=1 tag= writeDefaults=True
+    ANY STATE TRANSITION: -> Death conditions=[KillEnemy If 0]
+    ANY STATE TRANSITION: -> Attack conditions=[Attack If 0]
+    ANY STATE TRANSITION: -> Dance conditions=[Dance If 0]
+    ANY STATE TRANSITION: -> Run conditions=[Run If 0]
+    ANY STATE TRANSITION: -> Walk conditions=[Walk If 0]
+    ANY STATE TRANSITION: -> Idle conditions=[Idle If 0]
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Blockout active=True tag=Untagged layer=Default
+SKINNED RENDERER @ GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Blockout: enabled=True mesh=Ganvest_Cursed_Blockout vertices=18072 bones=28 missingBones=0 rootBone=Root materials=16 updateWhenOffscreen=False
+  MATERIAL[0]: Boots - rubber
+  MATERIAL[1]: Jacket - cracked black leather
+  MATERIAL[2]: Trousers - near black
+  MATERIAL[3]: Jacket seams - graphite
+  MATERIAL[4]: Shirt - filthy charcoal
+  MATERIAL[5]: Piercings - cold steel
+  MATERIAL[6]: Skin - sickly porcelain
+  MATERIAL[7]: Tattoo ink - blue black
+  MATERIAL[8]: Eyes and teeth - dirty ivory
+  MATERIAL[9]: Pupils and mouth
+  MATERIAL[10]: Hair - midnight
+  MATERIAL[11]: Hair tips - toxic violet
+  MATERIAL[12]: Hair tips - cold cyan
+  MATERIAL[13]: Tattoo ink - dried rose
+  MATERIAL[14]: Chain - tarnished gold
+  MATERIAL[15]: Small details - warning red
+  BONE SAMPLE: Root
+  BONE SAMPLE: Hips
+  BONE SAMPLE: Spine
+  BONE SAMPLE: Chest
+  BONE SAMPLE: Neck
+  BONE SAMPLE: Head
+  BONE SAMPLE: UpperArm.L
+  BONE SAMPLE: LowerArm.L
+  ... 20 more bones
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/Neck active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/Neck/Head active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/Neck/Head/Head_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/IndexFinger.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/IndexFinger.L/IndexFinger.L_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/MiddleFinger.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/MiddleFinger.L/MiddleFinger.L_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/Pinky.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/Pinky.L/Pinky.L_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/RingFinger.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/RingFinger.L/RingFinger.L_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/Thumb.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.L/LowerArm.L/Hand.L/Thumb.L/Thumb.L_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/IndexFinger.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/IndexFinger.R/IndexFinger.R_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/MiddleFinger.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/MiddleFinger.R/MiddleFinger.R_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/Pinky.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/Pinky.R/Pinky.R_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/RingFinger.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/RingFinger.R/RingFinger.R_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/Thumb.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/Spine/Chest/UpperArm.R/LowerArm.R/Hand.R/Thumb.R/Thumb.R_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.L/LowerLeg.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.L/LowerLeg.L/Foot.L active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.L/LowerLeg.L/Foot.L/Foot.L_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.R/LowerLeg.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.R/LowerLeg.R/Foot.R active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Rig/Root/Hips/UpperLeg.R/LowerLeg.R/Foot.R/Foot.R_end active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/ScanNode active=True tag=DoNotSet layer=ScanNode
+-- SCAN NODE FIELDS @ GanvestEnemyObj/ScanNode --
+  PROPERTY: m_Script = ScanNodeProperties (MonoScript) @ Assets/Scripts/Assembly-CSharp/ScanNodeProperties.cs
+  PROPERTY: maxRange = 15
+  PROPERTY: minRange = 1
+  PROPERTY: requiresLineOfSight = True
+  PROPERTY: headerText = "Example Enemy"
+  PROPERTY: subText = ""
+  PROPERTY: scrapValue = 0
+  PROPERTY: creatureScanID = 7014
+  PROPERTY: nodeType = 1
+  COLLIDER: BoxCollider enabled=True isTrigger=False boundsSize=(0.50, 0.50, 0.50)
+NODE: GanvestEnemyObj/MapDot active=True tag=DoNotSet layer=MapRadar
+NODE: GanvestEnemyObj/Collision active=True tag=Enemy layer=Enemies
+  COMPONENT: EnemyAICollisionDetect
+  COLLIDER: BoxCollider enabled=True isTrigger=True boundsSize=(2.00, 2.00, 2.00)
+  RIGIDBODY: isKinematic=True useGravity=False mass=1 constraints=None
+NODE: GanvestEnemyObj/TurnCompass active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/AttackArea active=True tag=Untagged layer=Default
+NODE: GanvestEnemyObj/CreatureSFX active=True tag=Untagged layer=Default
+AUDIO SOURCE @ GanvestEnemyObj/CreatureSFX: enabled=True clip=NULL playOnAwake=False loop=False spatialBlend=1 volume=1 minDistance=5 maxDistance=25 outputMixer=NULL
+  COMPONENT: OccludeAudio enabled=True
+NODE: GanvestEnemyObj/CreatureVoice active=True tag=Untagged layer=Default
+AUDIO SOURCE @ GanvestEnemyObj/CreatureVoice: enabled=True clip=Skibidi Bop Bop Yes Yes TikTok (Remix) playOnAwake=True loop=True spatialBlend=1 volume=0,6 minDistance=5 maxDistance=25 outputMixer=NULL
+  COMPONENT: OccludeAudio enabled=True
+NODE: GanvestEnemyObj/Eye active=True tag=Untagged layer=Default
+-- RENDERER SUMMARY --
+SkinnedMeshRenderer count=1
+SKINNED RENDERER @ GanvestEnemyObj/GanvestModel/Ganvest_Cursed_Blockout: enabled=True mesh=Ganvest_Cursed_Blockout vertices=18072 bones=28 missingBones=0 rootBone=Root materials=16 updateWhenOffscreen=False
+  MATERIAL[0]: Boots - rubber
+  MATERIAL[1]: Jacket - cracked black leather
+  MATERIAL[2]: Trousers - near black
+  MATERIAL[3]: Jacket seams - graphite
+  MATERIAL[4]: Shirt - filthy charcoal
+  MATERIAL[5]: Piercings - cold steel
+  MATERIAL[6]: Skin - sickly porcelain
+  MATERIAL[7]: Tattoo ink - blue black
+  MATERIAL[8]: Eyes and teeth - dirty ivory
+  MATERIAL[9]: Pupils and mouth
+  MATERIAL[10]: Hair - midnight
+  MATERIAL[11]: Hair tips - toxic violet
+  MATERIAL[12]: Hair tips - cold cyan
+  MATERIAL[13]: Tattoo ink - dried rose
+  MATERIAL[14]: Chain - tarnished gold
+  MATERIAL[15]: Small details - warning red
+  BONE SAMPLE: Root
+  BONE SAMPLE: Hips
+  BONE SAMPLE: Spine
+  BONE SAMPLE: Chest
+  BONE SAMPLE: Neck
+  BONE SAMPLE: Head
+  BONE SAMPLE: UpperArm.L
+  BONE SAMPLE: LowerArm.L
+  ... 20 more bones
+-- ALL CHILD AUDIO SOURCES --
+AUDIO SOURCE @ GanvestEnemyObj/CreatureSFX: enabled=True clip=NULL playOnAwake=False loop=False spatialBlend=1 volume=1 minDistance=5 maxDistance=25 outputMixer=NULL
+AUDIO SOURCE @ GanvestEnemyObj/CreatureVoice: enabled=True clip=Skibidi Bop Bop Yes Yes TikTok (Remix) playOnAwake=True loop=True spatialBlend=1 volume=0,6 minDistance=5 maxDistance=25 outputMixer=NULL
+
+--- ENEMY TYPE SCRIPTABLE OBJECT ---
+ASSET: Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset type=EnemyType name=GanvestEnemyType
+-- ENEMY TYPE SERIALIZED FIELDS --
+  PROPERTY: m_Script = EnemyType (MonoScript) @ Assets/Scripts/Assembly-CSharp/EnemyType.cs
+  PROPERTY: enemyName = "Ganvest"
+  PROPERTY: probabilityCurve = AnimationCurve
+  PROPERTY: spawningDisabled = False
+  PROPERTY: spawnFromWeeds = False
+  PROPERTY: numberSpawnedFalloff = AnimationCurve
+  PROPERTY: useNumberSpawnedFalloff = False
+  PROPERTY: spawnInGroupsOf = 0
+  PROPERTY: requireNestObjectsToSpawn = False
+  PROPERTY: enemyPrefab = GanvestEnemyObj (GameObject) @ Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab
+  PROPERTY: PowerLevel = 1
+  PROPERTY: MaxCount = 2
+  PROPERTY: numberSpawned = 2
+  PROPERTY: nestsSpawned = 0
+  PROPERTY: isOutsideEnemy = False
+  PROPERTY: isDaytimeEnemy = False
+  PROPERTY: increasedChanceInterior = 0
+  PROPERTY: normalizedTimeInDayToLeave = 0,5
+  PROPERTY: stunTimeMultiplier = 4
+  PROPERTY: doorSpeedMultiplier = 0,25
+  PROPERTY: stunGameDifficultyMultiplier = 1
+  PROPERTY: canBeStunned = True
+  PROPERTY: canDie = True
+  PROPERTY: canBeDestroyed = False
+  PROPERTY: destroyOnDeath = False
+  PROPERTY: canSeeThroughFog = False
+  PROPERTY: pushPlayerForce = 0
+  PROPERTY: pushPlayerDistance = 0
+  PROPERTY: SizeLimit = No Limit
+  PROPERTY: timeToPlayAudio = 0
+  PROPERTY: loudnessMultiplier = 0
+  PROPERTY: overrideVentSFX = NULL
+  PROPERTY: nestSpawnPrefab = NULL
+  PROPERTY: nestSpawnPrefabWidth = 0
+  PROPERTY: useMinEnemyThresholdForNest = False
+  PROPERTY: minEnemiesToSpawnNest = 0
+  PROPERTY: hitBodySFX = NULL
+  PROPERTY: hitEnemyVoiceSFX = SkibidiHit (AudioClip) @ Assets/ModAssets/ExampleEnemy/Audio/SkibidiHit.mp3
+  PROPERTY: deathSFX = NULL
+  PROPERTY: stunSFX = NULL
+  PROPERTY: miscAnimations = Array size=0
+  PROPERTY: audioClips = Array size=0
+IMPORTER: Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset bundle='ganvestcompany' variant='' labels=[]
+
+--- ASSET BUNDLE LABELS ---
+IMPORTER: Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab bundle='' variant='' labels=[]
+IMPORTER: Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset bundle='ganvestcompany' variant='' labels=[]
+IMPORTER: Assets/GanvestCompany/Models/Ganvest_Cursed_Rigged.fbx bundle='' variant='' labels=[]
+IMPORTER: Assets/GanvestCompany/Animations/GanvestAnimator.controller bundle='' variant='' labels=[]

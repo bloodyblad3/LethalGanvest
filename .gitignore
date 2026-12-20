@@ -1,0 +1,70 @@
+﻿**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+BuildOutput/
+UnityProject/Library/
+UnityProject/Temp/
+UnityProject/Obj/
+UnityProject/Build/
+UnityProject/Builds/
+*.log
+
+UnityProject/BuildOutput/
+Plugin/Thunderstore/Packages/
+
+__pycache__/
+*.py[cod]
+
+# Local project backups
+/_backups/
+/_GanvestPrefabBackup_*/
+/_OptionalDllBackup_*/
+/_UnityRepairBackup_*/
+/Art/Blender/_animation_backups/
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+
+# Local editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Blender automatic backups
+*.blend1
+*.blend2
+
+# Model backups
+*.fbx.backup
+
+# Unity-generated files
+/UnityProject/Logs/
+/UnityProject/UserSettings/
+/UnityProject/Assembly-CSharp.csproj
+/UnityProject/Assembly-CSharp-Editor.csproj
+/UnityProject/UnityProject.sln
+
+
+# Generated AssetBundles
+/UnityProject/AssetBundles/
+
+# Temporary model validation archive
+/Art/Blender/Ganvest_Model_Check_v2.zip
+# Recreated by the project setup script.
+
+# Locally generated Lethal Company game sources
+/UnityProject/Assets/Scripts/Assembly-CSharp/
+
+# Local backup files
+**/*.backup
+**/*.backup.*

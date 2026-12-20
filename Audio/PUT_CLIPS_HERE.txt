@@ -1,0 +1,11 @@
+Place the three source audio clips in this folder using these exact names:
+
+  pepe.wav
+  shneine.wav
+  fa.wav
+
+Use short WAV files (PCM, 16-bit, mono or stereo). The mod loads them locally on
+all players and synchronizes which clip is played. Do not rename them unless the
+source code is updated too.
+
+Only distribute recordings that you have permission to use and redistribute.

@@ -1,0 +1,749 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using GameNetcodeStuff;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace GanvestCompany
+{
+    /// <summary>
+    /// Server-owned Ganvest AI. The prefab Behaviour States remain ordered:
+    /// 0 Wandering, 1 Hunting, 2 Dancing. Observation and summoning are timed
+    /// sub-phases so the existing EnemyAI prefab contract does not change.
+    /// </summary>
+    public sealed class GanvestEnemyAI : EnemyAI
+    {
+        private enum Mood
+        {
+            Wandering = 0,
+            Hunting = 1,
+            Dancing = 2
+        }
+
+        private const float PlayerSenseRange = 48f;
+        private const float MaxHuntDistance = 82f;
+        private const float DanceMinDuration = 2.8f;
+        private const float DanceMaxDuration = 5.2f;
+        private const float ObserveMinDuration = 1.7f;
+        private const float ObserveMaxDuration = 2.8f;
+        private const float SummonWindup = 1.25f;
+        private const int NormalSummonCount = 2;
+        private const int SpecialSummonCount = 3;
+        private const float SpecialSummonChance = 0.20f;
+        private const float StunRange = 2.35f;
+
+        private static readonly Dictionary<ulong, float> StunCooldowns = new Dictionary<ulong, float>();
+        private System.Random _random = new System.Random(1);
+        private AudioSource? _voiceSource;
+        private float _nextMoodCheck;
+        private float _nextVoiceAt;
+        private float _huntEndsAt;
+        private float _danceEndsAt;
+        private float _observeEndsAt;
+        private float _nextSummonAt;
+        private float _summonEndsAt;
+        private float _nextStunCheckAt;
+        private float _stunAnimationEndsAt;
+        private float _talkAnimationEndsAt;
+        private ulong _observedPlayerId;
+        private bool _isObserving;
+        private bool _isSummoning;
+        private bool _specialSummonPending;
+        private int _pendingSummonCount;
+        private bool _deathAudioHandled;
+        private bool _reportedMissingPepePrefab;
+
+        public override void Start()
+        {
+            base.Start();
+
+            int mapSeed = StartOfRound.Instance != null ? StartOfRound.Instance.randomMapSeed : 1;
+            _random = new System.Random(unchecked((mapSeed * 397) ^ thisEnemyIndex));
+
+            _voiceSource = creatureVoice != null ? creatureVoice : GetComponent<AudioSource>();
+            if (_voiceSource == null)
+                _voiceSource = gameObject.AddComponent<AudioSource>();
+
+            ConfigureVoiceSource(_voiceSource);
+            _nextMoodCheck = Time.time + RandomSeconds(3f, 6f);
+            _nextVoiceAt = Time.time + RandomSeconds(3f, 7f);
+
+            if (IsOwner)
+            {
+                currentBehaviourStateIndex = (int)Mood.Wandering;
+                if (agent != null)
+                    agent.speed = ConfigValue(GanvestPlugin.WalkSpeed, 2.6f);
+                StartSearch(transform.position);
+                PlayAnimationClientRpc("Walk");
+            }
+
+            PluginLog("Ganvest has entered the facility. Version 0.3 behaviour online.");
+        }
+
+        // These timers only drive one-shot animation returns; no direct damage is dealt.
+        public override void Update()
+        {
+            base.Update();
+
+            if (isEnemyDead)
+            {
+                if (!_deathAudioHandled)
+                {
+                    _deathAudioHandled = true;
+                    if (_voiceSource != null)
+                    {
+                        _voiceSource.Stop();
+                        if (dieSFX != null)
+                            _voiceSource.PlayOneShot(dieSFX, Mathf.Clamp01(ConfigValue(GanvestPlugin.VoiceVolume, 0.95f)));
+                    }
+                }
+                return;
+            }
+
+            if (!IsOwner || stunNormalizedTimer > 0f)
+                return;
+
+            if (_stunAnimationEndsAt > 0f && Time.time >= _stunAnimationEndsAt)
+            {
+                _stunAnimationEndsAt = 0f;
+                if (currentBehaviourStateIndex == (int)Mood.Hunting && !_isSummoning)
+                    PlayAnimationClientRpc("Run");
+            }
+
+            if (_talkAnimationEndsAt > 0f && Time.time >= _talkAnimationEndsAt)
+            {
+                _talkAnimationEndsAt = 0f;
+                if (_isSummoning || _isObserving || Time.time < _stunAnimationEndsAt)
+                    return;
+                PlayAnimationClientRpc(currentBehaviourStateIndex == (int)Mood.Hunting
+                    ? "Run"
+                    : currentBehaviourStateIndex == (int)Mood.Dancing ? "Dance" : "Walk");
+            }
+
+            // Keep the pursuit noisy, but never let casual chatter interrupt the
+            // readable Observe/Summon/Stun actions.
+            if (!_isSummoning && !_isObserving && Time.time >= _stunAnimationEndsAt && Time.time >= _nextVoiceAt)
+            {
+                bool hunting = currentBehaviourStateIndex == (int)Mood.Hunting;
+                bool dancing = currentBehaviourStateIndex == (int)Mood.Dancing;
+                PlayScheduledVoice();
+                _nextVoiceAt = Time.time + (hunting
+                    ? RandomSeconds(2.2f, 4.0f)
+                    : dancing ? RandomSeconds(1.5f, 3.0f) : RandomSeconds(6f, 11f));
+            }
+        }
+
+        public override void DoAIInterval()
+        {
+            base.DoAIInterval();
+
+            if (isEnemyDead || !IsOwner || StartOfRound.Instance == null || StartOfRound.Instance.allPlayersDead)
+                return;
+
+            if (_isObserving)
+            {
+                TickObserving();
+                return;
+            }
+
+            switch ((Mood)currentBehaviourStateIndex)
+            {
+                case Mood.Wandering:
+                    TickWandering();
+                    break;
+                case Mood.Hunting:
+                    TickHunting();
+                    break;
+                case Mood.Dancing:
+                    TickDancing();
+                    break;
+                default:
+                    SwitchToWandering();
+                    break;
+            }
+        }
+
+        private void TickWandering()
+        {
+            if (agent != null)
+                agent.speed = ConfigValue(GanvestPlugin.WalkSpeed, 2.6f);
+
+            if (Time.time < _nextMoodCheck)
+                return;
+
+            TargetClosestPlayer(bufferDistance: 1.5f, requireLineOfSight: false);
+            bool playerNearby = IsValidTarget(targetPlayer) &&
+                Vector3.Distance(transform.position, targetPlayer!.transform.position) <= PlayerSenseRange;
+
+            _nextMoodCheck = Time.time + RandomSeconds(3.5f, 5.5f);
+            float aggressionChance = Mathf.Clamp01(ConfigValue(GanvestPlugin.AggressionChance, 0.68f));
+            float danceChance = Mathf.Clamp01(ConfigValue(GanvestPlugin.DanceChance, 0.10f));
+
+            if (playerNearby && _random.NextDouble() < aggressionChance)
+            {
+                BeginObserve(targetPlayer!);
+                return;
+            }
+
+            if (!playerNearby && _random.NextDouble() < danceChance)
+                BeginDance();
+        }
+
+        private void BeginObserve(PlayerControllerB player)
+        {
+            if (currentSearch != null)
+                StopSearch(currentSearch);
+
+            _isObserving = true;
+            _observedPlayerId = player.playerClientId;
+            _observeEndsAt = Time.time + RandomSeconds(ObserveMinDuration, ObserveMaxDuration);
+
+            if (agent != null)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+
+            FaceTarget(player.transform.position);
+            PlayAnimationClientRpc("Observe");
+            PluginLog("Mood changed: OBSERVING.");
+        }
+
+        private void TickObserving()
+        {
+            TargetClosestPlayer(bufferDistance: 1.5f, requireLineOfSight: false);
+            if (!IsValidTarget(targetPlayer) || targetPlayer!.playerClientId != _observedPlayerId ||
+                Vector3.Distance(transform.position, targetPlayer.transform.position) > PlayerSenseRange)
+            {
+                _isObserving = false;
+                if (agent != null)
+                    agent.isStopped = false;
+                SwitchToWandering();
+                return;
+            }
+
+            FaceTarget(targetPlayer.transform.position);
+            if (Time.time < _observeEndsAt)
+                return;
+
+            _isObserving = false;
+            if (agent != null)
+                agent.isStopped = false;
+            BeginHunt();
+        }
+
+        private void TickHunting()
+        {
+            if (agent != null)
+                agent.speed = ConfigValue(GanvestPlugin.RunSpeed, 5.5f);
+
+            TargetClosestPlayer(bufferDistance: 1.5f, requireLineOfSight: false);
+            if (!IsValidTarget(targetPlayer))
+            {
+                SwitchToWandering();
+                return;
+            }
+
+            PlayerControllerB target = targetPlayer!;
+            float distance = Vector3.Distance(transform.position, target.transform.position);
+            if (distance > MaxHuntDistance)
+            {
+                PlayEscapeWhisper(target);
+                SwitchToWandering();
+                return;
+            }
+
+            if (Time.time >= _huntEndsAt)
+            {
+                // If the target managed to create real distance before the
+                // hunt timer expired, let the escaped player hear the whisper.
+                if (distance > PlayerSenseRange * 0.60f)
+                    PlayEscapeWhisper(target);
+                SwitchToWandering();
+                return;
+            }
+
+            if (_isSummoning)
+            {
+                if (Time.time < _summonEndsAt)
+                    return;
+
+                _isSummoning = false;
+                if (agent != null)
+                    agent.isStopped = false;
+
+                SpawnPepeGroup(_pendingSummonCount);
+                PlayAnimationClientRpc("Run");
+                PluginLog(_specialSummonPending ? "Special Pepe summon completed." : "Pepe summon completed.");
+                _specialSummonPending = false;
+                _pendingSummonCount = 0;
+            }
+
+            if (distance <= StunRange && Time.time >= _nextStunCheckAt)
+                TryStunPlayer(target);
+
+            if (!_isSummoning && Time.time >= _nextSummonAt)
+            {
+                BeginSummon();
+                if (_isSummoning)
+                    return;
+            }
+
+            if (agent != null && !agent.isStopped)
+                SetDestinationToPosition(target.transform.position);
+        }
+
+        private void BeginHunt()
+        {
+            if (currentSearch != null)
+                StopSearch(currentSearch);
+
+            if (agent != null)
+                agent.isStopped = false;
+
+            _huntEndsAt = Time.time + RandomSeconds(18f, 26f);
+            if (_nextSummonAt <= Time.time)
+                _nextSummonAt = Time.time + RandomSeconds(5f, 8f);
+            _nextStunCheckAt = Time.time + 1f;
+            SwitchToBehaviourClientRpc((int)Mood.Hunting);
+            PlayAnimationClientRpc("Run");
+            PlayVoiceClientRpc(2);
+            PluginLog("Mood changed: HUNTING.");
+        }
+
+        private void BeginSummon()
+        {
+            if (Time.time < _stunAnimationEndsAt)
+                return;
+
+            int freeSlots = ConfiguredPepeLimit() - GanvestPepeAI.ActiveOrReservedCount;
+            if (GanvestPlugin.PepePrefab == null)
+            {
+                if (!_reportedMissingPepePrefab)
+                {
+                    _reportedMissingPepePrefab = true;
+                    PluginLog("Pepe prefab is missing from the AssetBundle; minion summoning is disabled.");
+                }
+                _nextSummonAt = Time.time + 8f;
+                return;
+            }
+
+            if (freeSlots <= 0)
+            {
+                _nextSummonAt = Time.time + 4f;
+                return;
+            }
+
+            _specialSummonPending = freeSlots >= SpecialSummonCount && _random.NextDouble() < SpecialSummonChance;
+            _pendingSummonCount = _specialSummonPending
+                ? SpecialSummonCount
+                : Mathf.Min(NormalSummonCount, freeSlots);
+
+            _nextSummonAt = Time.time + Mathf.Max(10f, ConfigValue(GanvestPlugin.PepeSummonCooldown, 25f));
+            _summonEndsAt = Time.time + SummonWindup;
+            _isSummoning = true;
+
+            if (agent != null)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+
+            FaceTarget(targetPlayer != null ? targetPlayer.transform.position : transform.position + transform.forward);
+            PlayAnimationClientRpc("Summon");
+            AudioClip[] voiceClips = GanvestPlugin.VoiceClips;
+            int summonClip = _specialSummonPending && voiceClips.Length > 3 && voiceClips[3] != null ? 3 : 2;
+            PlayVoiceClientRpc(summonClip);
+            PluginLog(_specialSummonPending ? "Ganvest began the special triple Pepe summon." : "Ganvest began summoning Pepe.");
+        }
+
+        private void SpawnPepeGroup(int requestedCount)
+        {
+            if (!IsOwner || GanvestPlugin.PepePrefab == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+                return;
+
+            int limit = ConfiguredPepeLimit();
+            int actualCount = GanvestPepeAI.ReserveSpawnSlots(Mathf.Max(0, requestedCount), limit);
+            for (int i = 0; i < actualCount; i++)
+            {
+                float angle = (360f / Mathf.Max(1, actualCount)) * i + (float)(_random.NextDouble() * 40.0);
+                Vector3 offset = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * RandomSeconds(1.1f, 2.1f);
+                Vector3 desired = transform.position + offset;
+                Vector3 spawnPosition;
+                bool hasSpawnPoint = NavMesh.SamplePosition(desired, out NavMeshHit hit, 4f, NavMesh.AllAreas);
+                if (hasSpawnPoint)
+                {
+                    spawnPosition = hit.position;
+                }
+                else if (NavMesh.SamplePosition(transform.position, out NavMeshHit fallbackHit, 4f, NavMesh.AllAreas))
+                {
+                    spawnPosition = fallbackHit.position;
+                }
+                else
+                {
+                    GanvestPepeAI.ReleaseSpawnReservation();
+                    PluginLog("Pepe summon skipped: no nearby NavMesh position was found.");
+                    continue;
+                }
+
+                GameObject? pepe = null;
+                NetworkObject? networkObject = null;
+                try
+                {
+                    pepe = Instantiate(GanvestPlugin.PepePrefab, spawnPosition, Quaternion.Euler(0f, angle, 0f));
+                    networkObject = pepe.GetComponent<NetworkObject>();
+                    GanvestPepeAI? pepeAI = pepe.GetComponent<GanvestPepeAI>();
+                    if (networkObject == null || pepeAI == null)
+                    {
+                        GanvestPepeAI.ReleaseSpawnReservation();
+                        PluginLog("Spawned Pepe prefab is missing NetworkObject or GanvestPepeAI; destroying invalid instance.");
+                        Destroy(pepe);
+                        continue;
+                    }
+
+                    pepeAI.SetCommanderNetworkObjectId(NetworkObjectId);
+                    networkObject.Spawn(true);
+                }
+                catch (Exception exception)
+                {
+                    if (networkObject == null || !networkObject.IsSpawned)
+                        GanvestPepeAI.ReleaseSpawnReservation();
+                    if (pepe != null && (networkObject == null || !networkObject.IsSpawned))
+                        Destroy(pepe);
+                    PluginLog("Pepe spawn failed: " + exception.Message);
+                }
+            }
+        }
+
+        private void TryStunPlayer(PlayerControllerB player)
+        {
+            ulong clientId = player.playerClientId;
+            if (StunCooldowns.TryGetValue(clientId, out float readyAt) && Time.time < readyAt)
+                return;
+
+            float cooldown = Mathf.Max(5f, ConfigValue(GanvestPlugin.StunCooldown, 12f));
+            StunCooldowns[clientId] = Time.time + cooldown;
+            _nextStunCheckAt = Time.time + 0.75f;
+            _stunAnimationEndsAt = Time.time + Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 0.8f), 0.3f, 1.0f);
+            _talkAnimationEndsAt = 0f;
+            PlayAnimationClientRpc("Stun");
+            PlayVoiceClientRpc(1);
+
+            StunPlayerClientRpc(clientId, new ClientRpcParams
+            {
+                Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }
+            });
+            PluginLog("Ganvest briefly stunned a player (no damage).");
+        }
+
+        [ClientRpc]
+        private void StunPlayerClientRpc(ulong clientId, ClientRpcParams clientRpcParams = default)
+        {
+            PlayerControllerB? localPlayer = GameNetworkManager.Instance != null
+                ? GameNetworkManager.Instance.localPlayerController
+                : null;
+            if (localPlayer == null || localPlayer.playerClientId != clientId || localPlayer.isPlayerDead)
+                return;
+
+            StartCoroutine(StunLocalPlayer(localPlayer));
+        }
+
+        private IEnumerator StunLocalPlayer(PlayerControllerB player)
+        {
+            bool wasDisabled = player.disableMoveInput;
+            player.disableMoveInput = true;
+            float duration = Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 0.8f), 0.3f, 1.0f);
+            yield return new WaitForSeconds(duration);
+            if (player != null)
+                player.disableMoveInput = wasDisabled;
+        }
+
+        private void PlayEscapeWhisper(PlayerControllerB player)
+        {
+            ulong clientId = player.playerClientId;
+            WhisperClientRpc(clientId, new ClientRpcParams
+            {
+                Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }
+            });
+            PluginLog("A player escaped Ganvest; targeted whisper sequence started.");
+        }
+
+        [ClientRpc]
+        private void WhisperClientRpc(ulong clientId, ClientRpcParams clientRpcParams = default)
+        {
+            PlayerControllerB? localPlayer = GameNetworkManager.Instance != null
+                ? GameNetworkManager.Instance.localPlayerController
+                : null;
+            if (localPlayer == null || localPlayer.playerClientId != clientId || localPlayer.isPlayerDead)
+                return;
+
+            StartCoroutine(PlayEscapeWhispers(localPlayer));
+        }
+
+        private IEnumerator PlayEscapeWhispers(PlayerControllerB player)
+        {
+            if (GanvestPlugin.VoiceClips == null || GanvestPlugin.VoiceClips.Length == 0)
+                yield break;
+
+            GameObject whisperObject = new GameObject("GanvestWhisperAudio");
+            whisperObject.transform.SetParent(player.transform, false);
+            whisperObject.transform.localPosition = Vector3.zero;
+
+            AudioSource source = whisperObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 0f;
+            source.volume = 0.30f;
+
+            AudioLowPassFilter lowPass = whisperObject.AddComponent<AudioLowPassFilter>();
+            lowPass.cutoffFrequency = 720f;
+            lowPass.lowpassResonanceQ = 1.1f;
+
+            AudioEchoFilter echo = whisperObject.AddComponent<AudioEchoFilter>();
+            echo.delay = 72f;
+            echo.decayRatio = 0.18f;
+            echo.dryMix = 0.90f;
+            echo.wetMix = 0.18f;
+
+            for (int i = 0; i < 3; i++)
+            {
+                AudioClip? clip = GetRandomWhisperClip();
+                if (clip != null)
+                {
+                    source.PlayOneShot(clip, 0.85f);
+                    yield return new WaitForSeconds(Mathf.Clamp(clip.length, 0.9f, 2.8f) + 0.25f);
+                }
+                else
+                {
+                    yield return new WaitForSeconds(0.8f);
+                }
+            }
+
+            float startVolume = source.volume;
+            for (float elapsed = 0f; elapsed < 0.7f; elapsed += Time.deltaTime)
+            {
+                source.volume = Mathf.Lerp(startVolume, 0f, elapsed / 0.7f);
+                yield return null;
+            }
+            Destroy(whisperObject);
+        }
+
+        private AudioClip? GetRandomWhisperClip()
+        {
+            AudioClip[] clips = GanvestPlugin.VoiceClips;
+            if (clips == null || clips.Length == 0)
+                return null;
+
+            int[] candidates = { 0, 1, 2 };
+            int start = _random.Next(0, candidates.Length);
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                AudioClip clip = clips[candidates[(start + i) % candidates.Length]];
+                if (clip != null)
+                    return clip;
+            }
+            return null;
+        }
+
+        private void TickDancing()
+        {
+            if (agent != null)
+            {
+                agent.speed = 0f;
+                agent.isStopped = true;
+            }
+
+            if (Time.time < _danceEndsAt)
+                return;
+
+            if (agent != null)
+                agent.isStopped = false;
+            SwitchToWandering();
+        }
+
+        private void BeginDance()
+        {
+            _danceEndsAt = Time.time + RandomSeconds(DanceMinDuration, DanceMaxDuration);
+            if (currentSearch != null)
+                StopSearch(currentSearch);
+
+            if (agent != null)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+
+            SwitchToBehaviourClientRpc((int)Mood.Dancing);
+            PlayAnimationClientRpc("Dance");
+            PlayScheduledVoice();
+            PluginLog("Mood changed: DANCING.");
+        }
+
+        private void SwitchToWandering()
+        {
+            _isObserving = false;
+            _isSummoning = false;
+            _pendingSummonCount = 0;
+            _specialSummonPending = false;
+
+            if (agent != null)
+                agent.isStopped = false;
+
+            SwitchToBehaviourClientRpc((int)Mood.Wandering);
+            StartSearch(transform.position);
+            _nextMoodCheck = Time.time + RandomSeconds(3.5f, 5.5f);
+            PlayAnimationClientRpc("Walk");
+            PlayVoiceClientRpc(0);
+            PluginLog("Mood changed: WANDERING.");
+        }
+
+        private void FaceTarget(Vector3 targetPosition)
+        {
+            Vector3 direction = targetPosition - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 0.65f);
+        }
+
+        private static bool IsValidTarget(PlayerControllerB? player)
+        {
+            return player != null && !player.isPlayerDead;
+        }
+
+        public bool IsDeadForPepe => isEnemyDead;
+
+        private static int ConfiguredPepeLimit()
+        {
+            return Mathf.Clamp(ConfigValue(GanvestPlugin.PepeMaxActive, 3), 1, 3);
+        }
+
+        public override void OnCollideWithPlayer(Collider other)
+        {
+            // Deliberately non-lethal: Ganvest itself never damages players.
+            // The only player-impact effect is the short, telegraphed stun above.
+        }
+
+        public override void HitEnemy(int force = 1, PlayerControllerB? playerWhoHit = null, bool playHitSFX = false, int hitID = -1)
+        {
+            if (isEnemyDead)
+                return;
+
+            base.HitEnemy(force, playerWhoHit, playHitSFX, hitID);
+            if (!IsOwner)
+                return;
+
+            enemyHP -= Mathf.Max(1, force);
+            if (enemyHP <= 0 && !isEnemyDead)
+            {
+                if (searchCoroutine != null)
+                    StopCoroutine(searchCoroutine);
+                KillEnemyOnOwnerClient();
+                PluginLog("Ganvest was killed.");
+            }
+        }
+
+        [ClientRpc]
+        public void PlayVoiceClientRpc(int clipIndex)
+        {
+            AudioClip[] clips = GanvestPlugin.VoiceClips;
+            if (clips == null || clipIndex < 0 || clipIndex >= clips.Length)
+                return;
+
+            AudioClip clip = clips[clipIndex];
+            if (clip == null)
+                return;
+
+            EnsureVoiceSource();
+            if (_voiceSource != null && !_voiceSource.isPlaying)
+                _voiceSource.PlayOneShot(clip, Mathf.Clamp01(ConfigValue(GanvestPlugin.VoiceVolume, 0.95f)));
+        }
+
+        [ClientRpc]
+        public void PlayAnimationClientRpc(string triggerName)
+        {
+            if (creatureAnimator == null || string.IsNullOrWhiteSpace(triggerName))
+                return;
+
+            creatureAnimator.ResetTrigger(triggerName);
+            creatureAnimator.SetTrigger(triggerName);
+        }
+
+        private void EnsureVoiceSource()
+        {
+            if (_voiceSource == null)
+                _voiceSource = creatureVoice != null ? creatureVoice : GetComponent<AudioSource>();
+            if (_voiceSource == null)
+                _voiceSource = gameObject.AddComponent<AudioSource>();
+            ConfigureVoiceSource(_voiceSource);
+        }
+
+        private static void ConfigureVoiceSource(AudioSource source)
+        {
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 2.5f;
+            source.maxDistance = 32f;
+        }
+
+        private void PlayScheduledVoice()
+        {
+            AudioClip[] clips = GanvestPlugin.VoiceClips;
+            if (clips == null || clips.Length == 0)
+                return;
+
+            int clipIndex = -1;
+            if (currentBehaviourStateIndex == (int)Mood.Hunting && clips.Length > 2 && clips[2] != null && _random.NextDouble() < 0.58)
+            {
+                clipIndex = 2;
+            }
+            else
+            {
+                int start = _random.Next(0, 2);
+                for (int i = 0; i < 2; i++)
+                {
+                    int candidate = (start + i) % 2;
+                    if (clips[candidate] != null)
+                    {
+                        clipIndex = candidate;
+                        break;
+                    }
+                }
+            }
+
+            if (clipIndex >= 0)
+            {
+                AudioClip clip = clips[clipIndex];
+                if (_voiceSource != null && _voiceSource.isPlaying)
+                    return;
+
+                PlayAnimationClientRpc("Talk");
+                _talkAnimationEndsAt = Time.time + 0.98f;
+                PlayVoiceClientRpc(clipIndex);
+            }
+        }
+
+        private float RandomSeconds(float minimum, float maximum)
+        {
+            return minimum + (float)_random.NextDouble() * (maximum - minimum);
+        }
+
+        private static float ConfigValue(BepInEx.Configuration.ConfigEntry<float> entry, float fallback)
+        {
+            return entry != null ? entry.Value : fallback;
+        }
+
+        private static int ConfigValue(BepInEx.Configuration.ConfigEntry<int> entry, int fallback)
+        {
+            return entry != null ? entry.Value : fallback;
+        }
+
+        private static void PluginLog(string message)
+        {
+            GanvestLog.Info(message);
+        }
+    }
+}

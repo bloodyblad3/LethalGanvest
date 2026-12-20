@@ -1,0 +1,264 @@
+========== GANVEST UNITY PREFAB AUDIT ==========
+Unity: 2022.3.9f1
+Project: D:\LethalMods\GanvestCompany\UnityProject
+Generated: 2026-12-20 08:01:29
+NOTE: This audit is read-only; no assets were modified.
+
+--- SCRIPT TYPE RESOLUTION ---
+GanvestCompany.GanvestEnemyAI: GanvestCompany.GanvestEnemyAI [GanvestCompany]
+ExampleEnemy.ExampleEnemyAI: ExampleEnemy.ExampleEnemyAI [Hamunii.ExampleEnemy]
+EnemyAI: EnemyAI [Assembly-CSharp] | On.EnemyAI [MMHOOK_Assembly-CSharp] | IL.EnemyAI [MMHOOK_Assembly-CSharp]
+EnemyType: EnemyType [Assembly-CSharp] | On.EnemyType [MMHOOK_Assembly-CSharp] | IL.EnemyType [MMHOOK_Assembly-CSharp]
+ScanNodeProperties: ScanNodeProperties [Assembly-CSharp] | On.ScanNodeProperties [MMHOOK_Assembly-CSharp] | IL.ScanNodeProperties [MMHOOK_Assembly-CSharp]
+EnemyAICollisionDetect: EnemyAICollisionDetect [Assembly-CSharp] | On.EnemyAICollisionDetect [MMHOOK_Assembly-CSharp] | IL.EnemyAICollisionDetect [MMHOOK_Assembly-CSharp]
+MapDot: NOT RESOLVED
+CreatureVoice: NOT RESOLVED
+CreatureSFX: NOT RESOLVED
+
+--- GANVEST FBX / ANIMATION CLIPS ---
+FBX: Assets/GanvestCompany/Models/Ganvest_Cursed_Rigged.fbx
+CLIP Ganvest_Cursed_Rig|Attack: length=0,75s frames=1-18 bindings=297
+  CURVE: path='' type=Animator property='RootT.x'
+  CURVE: path='' type=Animator property='RootT.y'
+  CURVE: path='' type=Animator property='RootT.z'
+  CURVE: path='' type=Animator property='RootQ.x'
+  CURVE: path='' type=Animator property='RootQ.y'
+  CURVE: path='' type=Animator property='RootQ.z'
+  CURVE: path='' type=Animator property='RootQ.w'
+CLIP Ganvest_Cursed_Rig|Dance: length=1,96s frames=1-47 bindings=297
+  CURVE: path='' type=Animator property='RootT.x'
+  CURVE: path='' type=Animator property='RootT.y'
+  CURVE: path='' type=Animator property='RootT.z'
+  CURVE: path='' type=Animator property='RootQ.x'
+  CURVE: path='' type=Animator property='RootQ.y'
+  CURVE: path='' type=Animator property='RootQ.z'
+  CURVE: path='' type=Animator property='RootQ.w'
+CLIP Ganvest_Cursed_Rig|Death: length=1,13s frames=1-27 bindings=297
+  CURVE: path='' type=Animator property='RootT.x'
+  CURVE: path='' type=Animator property='RootT.y'
+  CURVE: path='' type=Animator property='RootT.z'
+  CURVE: path='' type=Animator property='RootQ.x'
+  CURVE: path='' type=Animator property='RootQ.y'
+  CURVE: path='' type=Animator property='RootQ.z'
+  CURVE: path='' type=Animator property='RootQ.w'
+CLIP Ganvest_Cursed_Rig|Idle: length=1,96s frames=1-47 bindings=297
+  CURVE: path='' type=Animator property='RootT.x'
+  CURVE: path='' type=Animator property='RootT.y'
+  CURVE: path='' type=Animator property='RootT.z'
+  CURVE: path='' type=Animator property='RootQ.x'
+  CURVE: path='' type=Animator property='RootQ.y'
+  CURVE: path='' type=Animator property='RootQ.z'
+  CURVE: path='' type=Animator property='RootQ.w'
+CLIP Ganvest_Cursed_Rig|Run: length=0,50s frames=1-12 bindings=297
+  CURVE: path='' type=Animator property='RootT.x'
+  CURVE: path='' type=Animator property='RootT.y'
+  CURVE: path='' type=Animator property='RootT.z'
+  CURVE: path='' type=Animator property='RootQ.x'
+  CURVE: path='' type=Animator property='RootQ.y'
+  CURVE: path='' type=Animator property='RootQ.z'
+  CURVE: path='' type=Animator property='RootQ.w'
+CLIP Ganvest_Cursed_Rig|Walk: length=0,67s frames=1-16 bindings=297
+  CURVE: path='' type=Animator property='RootT.x'
+  CURVE: path='' type=Animator property='RootT.y'
+  CURVE: path='' type=Animator property='RootT.z'
+  CURVE: path='' type=Animator property='RootQ.x'
+  CURVE: path='' type=Animator property='RootQ.y'
+  CURVE: path='' type=Animator property='RootQ.z'
+  CURVE: path='' type=Animator property='RootQ.w'
+MODEL IMPORTER: animationType=Generic, importAnimation=True, avatarSetup=CreateFromThisModel
+  IMPORT CLIP: Ganvest_Cursed_Rig|Attack loop=False start=0 end=18
+  IMPORT CLIP: Ganvest_Cursed_Rig|Dance loop=True start=0 end=47
+  IMPORT CLIP: Ganvest_Cursed_Rig|Death loop=False start=0 end=27
+  IMPORT CLIP: Ganvest_Cursed_Rig|Idle loop=True start=0 end=47
+  IMPORT CLIP: Ganvest_Cursed_Rig|Run loop=True start=0 end=12
+  IMPORT CLIP: Ganvest_Cursed_Rig|Walk loop=True start=0 end=16
+
+--- RELEVANT PREFABS ---
+PREFAB: Assets/ModAssets/ExampleEnemy/ExampleEnemyObj.prefab
+ExampleEnemyObj [tag=Untagged, layer=Enemies]
+  - UnityEngine.Transform
+  - ExampleEnemy.ExampleEnemyAI
+  - UnityEngine.AI.NavMeshAgent
+  - Unity.Netcode.NetworkObject
+  ExampleEnemyModel [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+    - UnityEngine.Animator
+    head [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      - UnityEngine.SkinnedMeshRenderer
+    head-armature [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      b.body [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        b.neck [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          b.head [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+    leg-armature [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      Bone [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone.001 [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Bone.001_end [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+      Bone.002 [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone.003 [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Bone.003_end [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+      Bone.004 [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone.005 [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Bone.005_end [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+      Bone.006 [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone.007 [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Bone.007_end [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+      Bone.008 [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone.009 [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Bone.009_end [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+      Bone.010 [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone.011 [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Bone.011_end [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+    leg-center.L.002 [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      - UnityEngine.SkinnedMeshRenderer
+    toilet-armature [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      Bone [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Bone_end [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+        toilet [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          - UnityEngine.MeshFilter
+          - UnityEngine.MeshRenderer
+  ScanNode [tag=DoNotSet, layer=ScanNode]
+    - UnityEngine.Transform
+    - ScanNodeProperties
+    - UnityEngine.BoxCollider
+  MapDot [tag=DoNotSet, layer=MapRadar]
+    - UnityEngine.Transform
+    - UnityEngine.MeshFilter
+    - UnityEngine.MeshRenderer
+  Collision [tag=Enemy, layer=Enemies]
+    - UnityEngine.Transform
+    - EnemyAICollisionDetect
+    - UnityEngine.BoxCollider
+    - UnityEngine.Rigidbody
+  TurnCompass [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+  AttackArea [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+  CreatureSFX [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+    - UnityEngine.AudioSource
+    - OccludeAudio
+  CreatureVoice [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+    - UnityEngine.AudioSource
+    - OccludeAudio
+  Eye [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+PREFAB: Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab
+GanvestEnemyObj [tag=Untagged, layer=Enemies]
+  - UnityEngine.Transform
+  - UnityEngine.AI.NavMeshAgent
+  - Unity.Netcode.NetworkObject
+  - GanvestCompany.GanvestEnemyAI
+  GanvestModel [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+    - UnityEngine.Animator
+    Ganvest_Cursed_Blockout [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      - UnityEngine.SkinnedMeshRenderer
+    Ganvest_Cursed_Rig [tag=Untagged, layer=Default]
+      - UnityEngine.Transform
+      Root [tag=Untagged, layer=Default]
+        - UnityEngine.Transform
+        Hips [tag=Untagged, layer=Default]
+          - UnityEngine.Transform
+          Spine [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+          UpperLeg.L [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+          UpperLeg.R [tag=Untagged, layer=Default]
+            - UnityEngine.Transform
+  ScanNode [tag=DoNotSet, layer=ScanNode]
+    - UnityEngine.Transform
+    - ScanNodeProperties
+    - UnityEngine.BoxCollider
+  MapDot [tag=DoNotSet, layer=MapRadar]
+    - UnityEngine.Transform
+    - UnityEngine.MeshFilter
+    - UnityEngine.MeshRenderer
+  Collision [tag=Enemy, layer=Enemies]
+    - UnityEngine.Transform
+    - EnemyAICollisionDetect
+    - UnityEngine.BoxCollider
+    - UnityEngine.Rigidbody
+  TurnCompass [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+  AttackArea [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+  CreatureSFX [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+    - UnityEngine.AudioSource
+    - OccludeAudio
+  CreatureVoice [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+    - UnityEngine.AudioSource
+    - OccludeAudio
+  Eye [tag=Untagged, layer=Default]
+    - UnityEngine.Transform
+
+--- ENEMYTYPE SCRIPTABLEOBJECT ASSETS ---
+Assets/ModAssets/ExampleEnemy/ExampleEnemy.asset -> EnemyType
+  enemyPrefab=ExampleEnemyObj
+Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset -> EnemyType
+  enemyPrefab=GanvestEnemyObj
+
+--- PLUGIN DLLS ---
+Assets/Plugins/0Harmony.dll
+Assets/Plugins/0Harmony20.dll
+Assets/Plugins/AmazingAssets.TerrainToMesh.dll
+Assets/Plugins/Assembly-CSharp-firstpass.dll
+Assets/Plugins/BepInEx.dll
+Assets/Plugins/BepInEx.Preloader.dll
+Assets/Plugins/ClientNetworkTransform.dll
+Assets/Plugins/DissonanceVoip.dll
+Assets/Plugins/DunGen.dll
+Assets/Plugins/DunGen.Integration.ASPP.dll
+Assets/Plugins/DunGen.Integration.UnityNav.dll
+Assets/Plugins/Facepunch Transport for Netcode for GameObjects.dll
+Assets/Plugins/Facepunch.Steamworks.Win64.dll
+Assets/Plugins/GanvestCompany.dll
+Assets/Plugins/Hamunii.ExampleEnemy.dll
+Assets/Plugins/HarmonyXInterop.dll
+Assets/Plugins/LethalLib.dll
+Assets/Plugins/MMHOOK_Assembly-CSharp.dll
+Assets/Plugins/MMHOOK_DissonanceVoip.dll
+Assets/Plugins/Mono.Cecil.dll
+Assets/Plugins/Mono.Cecil.Mdb.dll
+Assets/Plugins/Mono.Cecil.Pdb.dll
+Assets/Plugins/Mono.Cecil.Rocks.dll
+Assets/Plugins/MonoMod.RuntimeDetour.dll
+Assets/Plugins/MonoMod.Utils.dll
+Assets/Plugins/Newtonsoft.Json.dll
+Assets/Plugins/Unity.ProBuilder.Csg.dll
+Assets/Plugins/Unity.ProBuilder.dll
+Assets/Plugins/Unity.ProBuilder.KdTree.dll
+Assets/Plugins/Unity.ProBuilder.Poly2Tri.dll
+Assets/Plugins/Unity.ProBuilder.Stl.dll

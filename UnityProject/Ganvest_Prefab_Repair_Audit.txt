@@ -1,0 +1,39 @@
+========== GANVEST PREFAB REPAIR AUDIT ==========
+Unity: 2022.3.9f1
+Generated: 2026-12-20 11:14:39
+Backup: D:\LethalMods\GanvestCompany\_GanvestPrefabBackup_20261220_111439
+NOTE: Repair script modified only the generated Ganvest prefab and EnemyType assets.
+
+--- AI CORE ---
+GanvestEnemyAI=True
+NavMeshAgent=True
+AI.agent assigned=True
+enemyHP=4
+syncMovementSpeed=0,22
+updatePositionThreshold=0,4
+AIIntervalTime=0,2
+dieSFX=None (intentional until Ganvest death audio is supplied)
+
+--- BEHAVIOUR STATES ---
+count=3
+STATE[0] name=Wandering voice=None playVoice=False sfx=None playSfx=False animTrigger=False parameter= bool=False
+STATE[1] name=Hunting voice=None playVoice=False sfx=None playSfx=False animTrigger=False parameter= bool=False
+STATE[2] name=Dancing voice=None playVoice=False sfx=None playSfx=False animTrigger=False parameter= bool=False
+
+--- AUDIO / SCAN ---
+CreatureVoice clip=None
+CreatureVoice playOnAwake=False
+CreatureVoice loop=False
+ScanNode header=Ganvest
+EnemyType hitEnemyVoiceSFX=None
+
+--- ANIMATOR ---
+Controller=GanvestAnimator
+Avatar valid=True
+Base Layer defaultWeight=0
+Base Layer note=Unity ignores defaultWeight for the first Animator layer; the reported 0 is not a blocker.
+
+--- ENEMY TYPE ---
+EnemyType=GanvestEnemyType
+enemyName=Ganvest
+enemyPrefab=GanvestEnemyObj
