@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — spawn balance
+
+- Raised the default Ganvest indoor spawn weight from 8 to 60. LethalLib treats rarity as a relative weight in each moon's enemy pool, not as a direct percentage; actual probability varies by moon and by the other registered enemies.
+- Kept Ganvest `PowerLevel = 1` and `MaxCount = 2` to increase selection likelihood without allowing unlimited spawns.
+
 ## 0.4.0 - 2026-12-20
 
 ### Changed
