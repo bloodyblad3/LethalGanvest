@@ -5,16 +5,20 @@ A new custom enemy for Lethal Company. Ganvest watches, hunts, briefly stuns pla
 ## Features
 
 - Ganvest takes exactly **4 shovel hits** to defeat.
-- Ganvest does not deal direct contact damage; his close-range effect is a brief movement stun.
-- Summons up to 3 networked Pepe minions. Pepe bite players and can be defeated with shovels.
+- Ganvest does not deal direct contact damage; his close-range stun lasts 1.6 seconds by default.
+- A successful stun has a 10% default chance to leave the target limping until death/revive or return to orbit.
+- Summons up to 3 networked Pepe minions. Their bites deal 12 damage by default and Pepe can be defeated with shovels.
+- Pepe have procedural spatial sounds for spawning, biting and being hit; no extra audio files are required.
 - Ganvest uses six voice recordings: four contextual callouts, a special-summon tongue twister, and one complete ambient voice line.
 - The scanner identifies the enemy as **Ganvest**.
 
 ## Installation
 
-Install **Ganvest Company** through Thunderstore Mod Manager for Lethal Company. The package declares BepInExPack and LethalLib dependencies; the manager will install required dependencies.
+Install **Ganvest Company** through Thunderstore Mod Manager for Lethal Company. The package declares BepInExPack, LethalLib and LethalConfig dependencies; the manager will install required dependencies.
 
-All players in a multiplayer lobby should use the same mod version so enemy and Pepe network prefabs are available consistently.
+Open the in-game LethalConfig menu to adjust the mod's BepInEx settings. Combat values such as stun duration, leg-break chance, Pepe bite damage and special-summon chance are read at runtime and take effect on the next eligible action.
+
+All players in a multiplayer lobby should use the same mod version so enemy and Pepe network prefabs are available consistently. For consistent combat settings, the host should keep the same Ganvest config values as the other players.
 
 ## First launch
 
@@ -28,13 +32,14 @@ The backup is kept beside the original config and is not overwritten.
 
 ## Audio
 
-The release includes all six voice files. The complete `koko-shneine-pepe.wav` ambient recording (Pepe, Shneine, fa, watafa and watafo) is played from beginning to end as one clip; it is never split at pauses. The special tongue-twister recording is used during rare triple-Pepe summons.
+The release includes all six voice files. The complete `koko-shneine-pepe.wav` ambient recording (Pepe, Shneine, fa, watafa and watafo) is played from beginning to end as one clip; it is never split at pauses. The special tongue-twister recording is rolled on every summon attempt that has at least one free Pepe slot (50% default chance); it summons up to three Pepe, limited by available slots.
 
 ## Compatibility
 
 - Lethal Company
 - BepInEx 5
 - LethalLib
+- LethalConfig (in-game configuration menu)
 
 Report bugs and compatibility issues at the [GitHub repository](https://github.com/bloodyblad3/ganvestcompany).
 
