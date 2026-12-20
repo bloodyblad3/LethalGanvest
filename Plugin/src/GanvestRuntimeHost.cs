@@ -394,16 +394,5 @@ namespace GanvestCompany
             }
         }
 
-        private struct SampleRange
-        {
-            internal readonly int StartFrame;
-            internal readonly int EndFrame;
-
-            internal SampleRange(int startFrame, int endFrame)
-            {
-                StartFrame = startFrame;
-                EndFrame = endFrame;
-            }
-        }
     }
 }
