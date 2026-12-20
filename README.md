@@ -22,7 +22,7 @@ See [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md) for the engineering rep
 - [x] Unity import and enemy-prefab checklist.
 - [x] Audio extraction/export guide.
 - [ ] Final UVs and proper tattoo / jacket textures.
-- [x] Version 0.4.0 C# update: four-hit Ganvest health, safe BepInEx Chainloader setting check, six-file voice bank, synchronized voice events and random phrase bank.
+- [x] Version 0.4.0 C# update: four-hit Ganvest health, safe BepInEx Chainloader setting check, six-file voice bank, synchronized voice events and one complete ambient voice recording.
 - [x] Version 0.3.0 Unity editor tooling: generate Pepe prefab, update Animator, include both prefabs in AssetBundle.
 - [x] Version 0.3.0 Blender v13 action script (Python syntax-checked; not executed in Blender here).
 - [ ] Import v13 FBX, run Unity editor automation, build AssetBundle, compile/patch DLL, and test in game.
