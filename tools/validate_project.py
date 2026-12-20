@@ -273,7 +273,7 @@ for token in (
     "private const float JumpscareCheckMinInterval = 25f;",
     "private const float JumpscareCheckMaxInterval = 35f;",
     "private const float JumpscareRange = 10f;",
-    "private const double JumpscareChance = 0.25;",
+    "private const double JumpscareChance = 0.40;",
     "private static readonly Dictionary<ulong, float> JumpscareCooldowns",
     "private System.Random _jumpscareRandom",
     "_nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();",
