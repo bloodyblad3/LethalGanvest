@@ -228,6 +228,15 @@ for token in ["GanvestEnemyType", "GanvestPepe", "GanvestPepeAI", '"ganvestcompa
     if token not in unity_builder:
         errors.append(f"Unity bundle builder is missing expected token: {token}")
 
+# Pepe's generated materials must match Lethal Company's HDRP render pipeline.
+pepe_builder = (ROOT / "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs").read_text(encoding="utf-8")
+for token in ['Shader.Find("HDRP/Lit")', "material.shader = shader", 'SetColor("_BaseColor", color)']:
+    if token not in pepe_builder:
+        errors.append(f"Pepe prefab builder is missing HDRP material compatibility step: {token}")
+graphics_settings = (ROOT / "UnityProject/ProjectSettings/GraphicsSettings.asset").read_text(encoding="utf-8")
+if "HDRenderPipeline" not in graphics_settings:
+    errors.append("Unity project is no longer configured for the expected HDRP render pipeline")
+
 animator_editor = (ROOT / "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs").read_text(encoding="utf-8")
 for token in ["Observe", "Summon", "Talk", "Stun", "AddAnyStateTransition", "EnsureReturnToIdle"]:
     if token not in animator_editor:
