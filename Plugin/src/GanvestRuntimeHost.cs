@@ -7,6 +7,7 @@ using LethalLib.Modules;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 namespace GanvestCompany
 {
@@ -87,6 +88,7 @@ namespace GanvestCompany
             Instance = this;
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
         }
 
         private void InitializeOnce(string pluginAssemblyPath, ManualLogSource logger)
@@ -694,6 +696,9 @@ namespace GanvestCompany
 
         private void StopJumpscarePresentation()
         {
+            if (_jumpscareCoroutine != null)
+                StopCoroutine(_jumpscareCoroutine);
+
             StopJumpscareAudio();
 
             if (_jumpscareCanvasGroup != null)
@@ -703,6 +708,11 @@ namespace GanvestCompany
 
             _jumpscareCoroutine = null;
             _isJumpscarePlaying = false;
+        }
+
+        private void OnSceneUnloaded(Scene scene)
+        {
+            StopJumpscarePresentation();
         }
 
         private void LogWarning(string message)
@@ -719,6 +729,29 @@ namespace GanvestCompany
         {
             if (!ReferenceEquals(Instance, this))
                 return;
+
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            StopJumpscarePresentation();
+
+            if (_jumpscareCanvasObject != null)
+                Destroy(_jumpscareCanvasObject);
+            if (_jumpscareFaceSprite != null)
+                Destroy(_jumpscareFaceSprite);
+            if (_jumpscareFaceTexture != null)
+                Destroy(_jumpscareFaceTexture);
+            if (_jumpscareWhiteSprite != null)
+                Destroy(_jumpscareWhiteSprite);
+            if (_jumpscareWhiteTexture != null)
+                Destroy(_jumpscareWhiteTexture);
+
+            _jumpscareCanvasObject = null;
+            _jumpscareCanvasGroup = null;
+            _jumpscareFaceImage = null;
+            _jumpscareAudioSource = null;
+            _jumpscareFaceSprite = null;
+            _jumpscareFaceTexture = null;
+            _jumpscareWhiteSprite = null;
+            _jumpscareWhiteTexture = null;
 
             Instance = null;
             if (_assetBundle != null)
