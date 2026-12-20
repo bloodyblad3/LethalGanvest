@@ -18,6 +18,7 @@
 - Raised Pepe bite damage from 8 to 12 (runtime configurable).
 - Added a 10% default chance for a successful Ganvest stun to apply the vanilla limp injury until death/revive or return to orbit.
 - Raised the special tongue-twister summon chance from 20% to 50% and removed the all-three-slots-free restriction; the special summon uses as many free slots as are available.
+- Seeded each Ganvest instance's random generator independently so recreating the same enemy slot on the same map cannot replay a fixed summon roll sequence.
 - Added synthesized spatial Pepe spawn, bite and hit sounds without requiring extra WAV assets.
 - Added LethalConfig as a Thunderstore dependency so all BepInEx settings can be edited in-game.
 
