@@ -24,6 +24,12 @@ For multiplayer, every player should use the same mod version so enemy and Pepe 
 
 BepInEx settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig users can also edit these settings in its in-game menu. The old BepInEx GUID is deliberately retained so an update from the previous Ganvest Company build keeps its existing configuration.
 
+### Optional rare jumpscare
+
+The jumpscare is disabled by default. The host must enable `Jumpscare/Enabled` to schedule events; each client can independently leave it disabled to opt out locally. Ganvest checks every 45–60 seconds and has a 10% chance to scare one living player within 10 metres. A 90-second cooldown is shared per player across Ganvest instances.
+
+The effect uses a brief dark overlay, a stylized portrait and an existing short voice clip. There are no flashing lights, strobe effects or camera shake. The sound can be startling; use `Jumpscare/Volume` to lower it or leave the feature off.
+
 ## Compatibility
 
 - Lethal Company

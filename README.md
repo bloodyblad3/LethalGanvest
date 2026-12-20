@@ -63,10 +63,20 @@ The BepInEx configuration file remains `BepInEx/config/com.ganvestcompany.ganves
 | `Combat/LegBreakChancePercent` | 10% | Chance of a persistent limp after a stun |
 | `Audio/PepeSoundVolume` | 0.75 | Generated Pepe sound volume |
 | `Audio/VoiceVolume` | 0.95 | Ganvest voice volume |
+| `Jumpscare/Enabled` | false | Enable rare Ganvest screen scares; must be enabled on the host and locally to display |
+| `Jumpscare/Volume` | 0.35 | Local jumpscare voice volume |
+| `Jumpscare/Delay` | 0.25 s | Local delay before the screen effect |
+| `Jumpscare/Cooldown` | 90 s | Server cooldown per player shared by all Ganvest instances |
 
 `Spawning/Rarity` is a relative weight in the indoor-enemy selection pool, not a fixed percentage. The default is 60; the actual selection probability depends on the moon and its other registered enemies. `GanvestEnemyType` retains `PowerLevel = 1` and `MaxCount = 2`, so this does not allow unlimited Ganvest spawns.
 
 Existing BepInEx config values are preserved when defaults change. Existing profiles that still have `Spawning/Rarity = 8` must change it to `60` manually to use the new default. For consistent multiplayer behavior, change combat settings on the host.
+
+### Optional rare jumpscare
+
+The jumpscare is **off by default**. To use it, the host enables `Jumpscare/Enabled` so Ganvest can schedule events; each client can also leave that setting disabled locally to opt out of the screen effect, or tune their own volume and delay. Each active Ganvest checks every 45–60 seconds. When a living player is within 10 metres, a 10% roll can send a scare to that one player. A shared 90-second per-player cooldown prevents another Ganvest from immediately targeting the same player.
+
+The effect is a brief dark overlay and a stylized portrait with a short existing Ganvest voice clip. It does not use camera shake, flashing lights, strobing, or input lock. The short voice can still be startling; lower `Jumpscare/Volume` or keep the feature disabled if preferred.
 
 ## Build from source (Windows)
 
