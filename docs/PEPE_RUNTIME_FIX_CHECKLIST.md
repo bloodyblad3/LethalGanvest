@@ -26,7 +26,7 @@ Do not change Ganvest's intended behaviour, spawn limits, Pepe combat tuning, Un
 - [x] Align and pin CI compile-time Unity/GameLibs packages to resolve NU1605.
 - [x] Run the existing offline project validator in GitHub Actions and add a regression assertion for lifecycle ownership.
 - [x] Keep NetcodePatcher enabled for local Release builds while skipping its unsupported CI invocation.
-- [ ] Obtain a green GitHub Actions build.
+- [x] Obtain a green GitHub Actions build (project validation, NuGet restore, and Release DLL compilation all passed on the current PR revision; NetcodePatcher is intentionally a local-only step).
 
 ## Required local verification
 
