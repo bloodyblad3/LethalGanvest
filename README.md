@@ -1,5 +1,7 @@
 # Lethal Ganvest
 
+**Обновление мода до актуальной версии (инструкция на русском): [UPDATE_MOD_RU.md](UPDATE_MOD_RU.md).**
+
 Lethal Ganvest is a custom enemy mod for **Lethal Company**. Ganvest watches and hunts players, briefly stuns nearby targets, dances, and summons networked Pepe minions.
 
 ## Features
