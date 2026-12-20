@@ -142,7 +142,7 @@ namespace GanvestCompany
 
             // Apply the replicated state after EnemyAI.Start has initialized creatureAnimator.
             if (_animationState.Value >= 0)
-                ApplyAnimationTrigger(_animationState.Value);
+                ApplyAnimationTrigger(_animationState.Value & AnimationStateMask);
 
             // Use an independent contact counter: base EnemyAI hit handling is
             // called with zero force below so each shovel contact counts once.

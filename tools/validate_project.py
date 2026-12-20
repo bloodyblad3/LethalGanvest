@@ -140,6 +140,7 @@ for token in (
     "private const int AnimationStateMask = 0x0F;",
     "private const int AnimationRevisionShift = 4;",
     "ApplyAnimationTrigger(newState & AnimationStateMask)",
+    "ApplyAnimationTrigger(_animationState.Value & AnimationStateMask)",
     "revision + 1",
     "Animator.StringToHash(\"KillEnemy\")",
     "Animator.StringToHash(\"Stun\")",
