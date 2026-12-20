@@ -54,6 +54,17 @@ The GitHub connector cannot edit the user's local Thunderstore profile or launch
 - [ ] Launch a solo game. The active instance must not log `released its shared runtime references` during startup or before summoning. Confirm the log reaches the summon phase and spawns Pepe without the null-reference warning. A cleanup log at final game shutdown is not itself a failure.
 - [ ] Repeat with a second player and verify the network prefab spawns on both clients.
 
+## Pepe visibility finding (2026-12-20)
+
+- [x] Runtime logs confirm Pepe NetworkObjects spawn and execute attack logic, while users cannot see the models.
+- [x] The tracked Pepe prefab has active child MeshRenderers and material references, so this is not a missing-renderer or failed-network-spawn symptom in the checked-in prefab.
+- [x] The Unity project is configured for HDRP (`GraphicsSettings.asset` identifies `HDRenderPipeline`), but the prefab generator selected the Built-in `Standard` shader before considering `HDRP/Lit`. The checked-in Pepe materials consequently reference the built-in shader. Lethal Company custom-asset guidance identifies HDRP shader compatibility as necessary for visible in-game assets.
+- [x] Updated the prefab generator to require `HDRP/Lit` and upgrade existing material assets in place before writing colors.
+- [ ] In Unity, run `Ganvest Company > Create or Rebuild Pepe Prefab`, then `Ganvest Company > Build Windows AssetBundle`.
+- [ ] Deploy the newly built `ganvestcompany` AssetBundle to the active Thunderstore profile. The existing DLL does not need rebuilding for this material-only change.
+- [ ] Relaunch solo and confirm Pepe is visible while its bite/health/despawn behavior still works.
+- [ ] Repeat with a second player and confirm both clients see the same minions.
+
 ## Boundaries
 
 A successful CI build validates source compilation against the pinned NuGet game libraries. It does not replace the required local configuration, AssetBundle, or in-game tests.
