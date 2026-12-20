@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using System.IO;
+using System.Text;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -13,7 +15,7 @@ namespace GanvestCompany
     {
         public const string PluginGuid = "com.ganvestcompany.ganvestcompany";
         public const string PluginName = "Ganvest Company";
-        public const string PluginVersion = "0.3.1";
+        public const string PluginVersion = "0.4.0";
 
         private static GanvestPlugin? _activeInstance;
 
@@ -45,6 +47,7 @@ namespace GanvestCompany
 
             _activeInstance = this;
             LoggerInstance = Logger;
+            EnsureBepInExManagerHidden();
             Logger.LogInfo($"Loading {PluginName} v{PluginVersion} from '{Info.Location}' (plugin component {GetInstanceID()}).");
             InitializeNetcodePatcher();
 
@@ -70,6 +73,117 @@ namespace GanvestCompany
                 "Spatial voice clip volume (0-1).");
 
             GanvestRuntimeHost.Initialize(Info.Location, Logger);
+        }
+
+
+        private void EnsureBepInExManagerHidden()
+        {
+            string configPath = Path.Combine(Paths.ConfigPath, "BepInEx.cfg");
+            if (!File.Exists(configPath))
+            {
+                Logger.LogWarning($"Could not verify HideManagerGameObject because BepInEx.cfg was not found: {configPath}");
+                return;
+            }
+
+            try
+            {
+                string original = File.ReadAllText(configPath);
+                string[] lines = original.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None);
+                int sectionStart = -1;
+                int sectionEnd = lines.Length;
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string trimmed = lines[i].Trim();
+                    if (trimmed.Equals("[Chainloader]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sectionStart = i;
+                        for (int j = i + 1; j < lines.Length; j++)
+                        {
+                            string next = lines[j].Trim();
+                            if (next.StartsWith("[", StringComparison.Ordinal) && next.EndsWith("]", StringComparison.Ordinal))
+                            {
+                                sectionEnd = j;
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                if (sectionStart >= 0)
+                {
+                    for (int i = sectionStart + 1; i < sectionEnd; i++)
+                    {
+                        string trimmed = lines[i].Trim();
+                        if (!trimmed.StartsWith("HideManagerGameObject", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        int equals = trimmed.IndexOf('=');
+                        if (equals < 0)
+                            continue;
+
+                        string value = trimmed.Substring(equals + 1).Split('#')[0].Trim();
+                        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Logger.LogInfo("BepInEx Chainloader.HideManagerGameObject is already true; BepInEx.cfg was left untouched.");
+                            return;
+                        }
+
+                        if (!value.Equals("false", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Logger.LogWarning($"HideManagerGameObject has an unrecognized value '{value}'. BepInEx.cfg was left untouched.");
+                            return;
+                        }
+
+                        lines[i] = System.Text.RegularExpressions.Regex.Replace(
+                            lines[i],
+                            @"(HideManagerGameObject\\s*=\\s*)false",
+                            "$1true",
+                            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, lines));
+                        Logger.LogWarning("Changed BepInEx.cfg: [Chainloader] HideManagerGameObject=false -> true. This setting is read before plugins load; restart the game for it to take effect.");
+                        return;
+                    }
+
+                    var updated = new System.Collections.Generic.List<string>(lines);
+                    updated.Insert(sectionEnd, "HideManagerGameObject = true");
+                    WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, updated));
+                    Logger.LogWarning("Added [Chainloader] HideManagerGameObject=true to BepInEx.cfg. Restart the game for it to take effect.");
+                    return;
+                }
+
+                var appended = new System.Collections.Generic.List<string>(lines);
+                if (appended.Count > 0 && !string.IsNullOrEmpty(appended[appended.Count - 1]))
+                    appended.Add(string.Empty);
+                appended.Add("[Chainloader]");
+                appended.Add("HideManagerGameObject = true");
+                WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, appended));
+                Logger.LogWarning("Added a [Chainloader] section with HideManagerGameObject=true to BepInEx.cfg. Restart the game for it to take effect.");
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError("Could not update BepInEx.cfg safely: " + exception.Message);
+            }
+        }
+
+        private static void WriteBepInExConfigSafely(string configPath, string contents)
+        {
+            string backupPath = configPath + ".ganvest-backup";
+            if (!File.Exists(backupPath))
+                File.Copy(configPath, backupPath, false);
+
+            string temporaryPath = configPath + ".ganvest-tmp";
+            File.WriteAllText(temporaryPath, contents, new UTF8Encoding(false));
+            try
+            {
+                File.Replace(temporaryPath, configPath, null);
+            }
+            catch
+            {
+                File.Copy(temporaryPath, configPath, true);
+                File.Delete(temporaryPath);
+            }
         }
 
         private static void InitializeNetcodePatcher()
