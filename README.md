@@ -1,6 +1,6 @@
 # Ganvest Company
 
-A Lethal Company custom-enemy mod: a cursed, punk-styled Ganvest-inspired pursuer in a black leather jacket. In version 0.3.1 he stalks and chases players, survives three shovel hits, briefly stuns without dealing direct damage, summons up to three attacking Pepe frogs, and uses a synchronized six-file voice bank.
+A Lethal Company custom-enemy mod: a cursed, punk-styled Ganvest-inspired pursuer in a black leather jacket. In version 0.4.0 he stalks and chases players, survives four shovel hits, briefly stuns without dealing direct damage, summons up to three attacking Pepe frogs, and uses a synchronized six-file voice bank.
 
 
 ## Обновление 0.3.1
@@ -22,14 +22,14 @@ See [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md) for the engineering rep
 - [x] Unity import and enemy-prefab checklist.
 - [x] Audio extraction/export guide.
 - [ ] Final UVs and proper tattoo / jacket textures.
-- [x] Version 0.3.1 C# update: isolated persistent runtime host, three-hit Ganvest health, synchronized voice events and random phrase bank.
+- [x] Version 0.4.0 C# update: four-hit Ganvest health, safe BepInEx Chainloader setting check, six-file voice bank, synchronized voice events and random phrase bank.
 - [x] Version 0.3.0 Unity editor tooling: generate Pepe prefab, update Animator, include both prefabs in AssetBundle.
 - [x] Version 0.3.0 Blender v13 action script (Python syntax-checked; not executed in Blender here).
 - [ ] Import v13 FBX, run Unity editor automation, build AssetBundle, compile/patch DLL, and test in game.
 - [ ] Add the six original/authorized WAV recordings listed in `Audio/README.md`.
 - [ ] Multiplayer test with at least two players.
 
-**The 0.3.1 development patch is not an installable release.** The user's local Unity project must rebuild the Pepe prefab, Animator Controller and Windows AssetBundle; the DLL must then be compiled against the installed game and patched. No Unity, Blender, .NET or game-runtime build is claimed here.
+The 0.4.0 release package is assembled with `tools/package-thunderstore.ps1` after the Windows AssetBundle, patched Release DLL, and all six WAV files have been validated. The script creates the Thunderstore ZIP with `manifest.json`, `README.md`, `icon.png`, and the plugin files in the correct BepInEx path. The package must still be tested in a clean Thunderstore profile and multiplayer before public upload.
 
 ## Character art
 
@@ -61,13 +61,13 @@ The generated Blender scene now includes the accepted v12 idle gesture and new e
 
 ## AI behaviour and config
 
-The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly three shovel contacts, does not damage players directly, occasionally stuns for 0.8 seconds (12-second per-player cooldown), and summons up to three networked Pepe minions. Each Pepe deals 8 damage every 2 seconds, survives three shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe every 25 seconds; a rare 20% special summon produces three when all slots are free.
+The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly four shovel contacts, does not damage players directly, occasionally stuns for 0.8 seconds (12-second per-player cooldown), and summons up to three networked Pepe minions. Each Pepe deals 8 damage every 2 seconds, survives four shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe every 25 seconds; a rare 20% special summon produces three when all slots are free.
 
 BepInEx config keys include `Spawning/Rarity`, `Behaviour/AggressionChance`, `Behaviour/DanceChance`, `Behaviour/WalkSpeed`, `Behaviour/RunSpeed`, `Minions/SummonCooldown`, `Minions/MaxActivePepe`, `Combat/StunDuration`, `Combat/StunCooldown`, and `Audio/VoiceVolume`. The Animator Controller keeps the existing locomotion/death setup and adds triggers `Observe`, `Summon`, `Talk`, and `Stun`. Run `Ganvest Company > Update Animator for 0.3.0` after importing the v13 FBX.
 
 ## Voice assets
 
-The runtime voice bank expects `fa.wav`, `pepe.wav`, `shene.wav`, `watafa.wav`, `tongue_twister.wav`, and `random_phrases.wav` in `Audio/`. The last file is split at quiet gaps and individual phrases are selected randomly. No WAV binaries are in the repository yet; see [`Audio/README.md`](Audio/README.md) for exact format and filenames.
+The runtime voice bank expects `fa.wav`, `pepe.wav`, `sheine.wav`, `watafa.wav`, `tongue_twister.wav`, and `random_phrases.wav` in `Audio/`. The last file is split at quiet gaps and individual phrases are selected randomly. No WAV binaries are in the repository yet; see [`Audio/README.md`](Audio/README.md) for exact format and filenames.
 
 ## Game / Unity requirements
 
@@ -89,9 +89,9 @@ Start from the MIT-licensed [`Hamunii/LC-ExampleEnemy`](https://github.com/Hamun
 - [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md)
 - [`docs/UNITY_ASSET_SETUP.md`](docs/UNITY_ASSET_SETUP.md)
 
-## Plugin build (prototype)
+## Thunderstore release package
 
-The C# project has not been compiled against a local Lethal Company install in this environment. Set `GameDir` (or `LETHAL_COMPANY_DIR`) to the game directory and run `dotnet tool restore` from `Plugin/` before a Release build. The local tool manifest pins UnityNetcodePatcher CLI 4.4.2. Release builds use its `-uv 2022.3.62 -nv 1.12.2 -tv 1.0.0` target and deploy only after the patch step. Do not copy an unpatched DLL into the game.
+The C# project must be compiled against a local Lethal Company install for a release build. Set `GameDir` (or `LETHAL_COMPANY_DIR`) to the game directory and run `dotnet tool restore` from `Plugin/` before a Release build. The local tool manifest pins UnityNetcodePatcher CLI 4.4.2. Release builds use its `-uv 2022.3.62 -nv 1.12.2 -tv 1.0.0` target and deploy only after the patch step. Do not copy an unpatched DLL into the game.
 
 Once the final enemy prefab and bundle exist, the expected mod folder will look like:
 
@@ -116,7 +116,7 @@ After creating the Unity AssetBundle and installing BepInExPack, open PowerShell
 
 The script checks the game/BepInEx paths and AssetBundle, restores the pinned local NetcodePatcher tool, builds Release, patches the DLL, and deploys the patched DLL + AssetBundle + any local WAV files into `BepInEx/plugins/GanvestCompany`. Use `-NoDeploy` to build without copying files into the game.
 
-## Tests performed in this workspace
+## Tests and release gates
 
 - Python syntax compilation of both model-generation scripts.
 - GLB export and re-import validation with finite dimensions.
