@@ -10,6 +10,8 @@ namespace GanvestCompany
     /// </summary>
     internal sealed class GanvestLegInjury : MonoBehaviour
     {
+        private static readonly int LimpParameter = Animator.StringToHash("Limp");
+
         private PlayerControllerB? _player;
         private bool _wasCriticallyInjured;
         private bool _wasLimping;
@@ -24,10 +26,14 @@ namespace GanvestCompany
             if (player == null || player.isPlayerDead || player.criticallyInjured || IsApplied(player))
                 return false;
 
+            // Do not take over a limp state that may belong to vanilla or another mod.
+            if (player.playerBodyAnimator != null && player.playerBodyAnimator.GetBool(LimpParameter))
+                return false;
+
             GanvestLegInjury injury = player.gameObject.AddComponent<GanvestLegInjury>();
             injury._player = player;
             injury._wasCriticallyInjured = player.criticallyInjured;
-            injury._wasLimping = player.playerBodyAnimator != null && player.playerBodyAnimator.GetBool("Limp");
+            injury._wasLimping = player.playerBodyAnimator != null && player.playerBodyAnimator.GetBool(LimpParameter);
             injury.ApplyState();
             return true;
         }
@@ -55,14 +61,13 @@ namespace GanvestCompany
                 {
                     _player.criticallyInjured = _wasCriticallyInjured;
                     if (_player.playerBodyAnimator != null)
-                        _player.playerBodyAnimator.SetBool("Limp", _wasLimping);
+                        _player.playerBodyAnimator.SetBool(LimpParameter, _wasLimping);
                 }
 
                 Destroy(this);
                 return;
             }
 
-            ApplyState();
         }
 
         private void ApplyState()
@@ -73,11 +78,8 @@ namespace GanvestCompany
             if (!_player.criticallyInjured)
                 _player.criticallyInjured = true;
 
-            if (_player.playerBodyAnimator != null &&
-                !_player.playerBodyAnimator.GetBool("Limp"))
-            {
-                _player.playerBodyAnimator.SetBool("Limp", true);
-            }
+            if (_player.playerBodyAnimator != null)
+                _player.playerBodyAnimator.SetBool(LimpParameter, true);
         }
     }
 }
