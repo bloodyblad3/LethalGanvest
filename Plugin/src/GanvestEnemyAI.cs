@@ -31,7 +31,6 @@ namespace GanvestCompany
         private const float SummonWindup = 1.25f;
         private const int NormalSummonCount = 2;
         private const int SpecialSummonCount = 3;
-        private const float SpecialSummonChance = 0.20f;
         private const float StunRange = 2.35f;
 
         private const int VoiceFa = 0;
@@ -350,10 +349,14 @@ namespace GanvestCompany
                 return;
             }
 
-            _specialSummonPending = freeSlots >= SpecialSummonCount && _random.NextDouble() < SpecialSummonChance;
+            int specialChancePercent = Mathf.Clamp(ConfigValue(GanvestPlugin.SpecialSummonChancePercent, 50), 0, 100);
+            double specialRoll = _random.NextDouble();
+            _specialSummonPending = freeSlots > 0 && specialRoll < specialChancePercent / 100.0;
             _pendingSummonCount = _specialSummonPending
-                ? SpecialSummonCount
+                ? Mathf.Min(SpecialSummonCount, freeSlots)
                 : Mathf.Min(NormalSummonCount, freeSlots);
+
+            PluginLog($"Pepe summon roll: special={_specialSummonPending}, roll={specialRoll:0.000}, chance={specialChancePercent}%, freeSlots={freeSlots}, count={_pendingSummonCount}.");
 
             _nextSummonAt = Time.time + Mathf.Max(10f, ConfigValue(GanvestPlugin.PepeSummonCooldown, 25f));
             _summonEndsAt = Time.time + SummonWindup;
@@ -452,20 +455,33 @@ namespace GanvestCompany
             float cooldown = Mathf.Max(5f, ConfigValue(GanvestPlugin.StunCooldown, 12f));
             StunCooldowns[clientId] = Time.time + cooldown;
             _nextStunCheckAt = Time.time + 0.75f;
-            _stunAnimationEndsAt = Time.time + Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 0.8f), 0.3f, 1.0f);
+            float stunDuration = Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 1.6f), 0.3f, 4.0f);
+            _stunAnimationEndsAt = Time.time + stunDuration;
             _talkAnimationEndsAt = 0f;
             PlayAnimationClientRpc("Stun");
             PlayVoiceClientRpc(VoiceWatafa);
 
-            StunPlayerClientRpc(clientId, new ClientRpcParams
+            StunPlayerClientRpc(clientId, stunDuration, new ClientRpcParams
             {
                 Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } }
             });
-            PluginLog("Ganvest briefly stunned a player (no damage).");
+
+            int legBreakChance = Mathf.Clamp(ConfigValue(GanvestPlugin.LegBreakChancePercent, 10), 0, 100);
+            if (!player.criticallyInjured && !GanvestLegInjury.IsApplied(player))
+            {
+                double legBreakRoll = _random.NextDouble();
+                if (legBreakRoll < legBreakChance / 100.0)
+                {
+                    ApplyLegBreakClientRpc(clientId);
+                    PluginLog($"Ganvest triggered a leg-break injury (roll={legBreakRoll:0.000}, chance={legBreakChance}%).");
+                }
+            }
+
+            PluginLog($"Ganvest stunned a player for {stunDuration:0.00}s.");
         }
 
         [ClientRpc]
-        private void StunPlayerClientRpc(ulong clientId, ClientRpcParams clientRpcParams = default)
+        private void StunPlayerClientRpc(ulong clientId, float duration, ClientRpcParams clientRpcParams = default)
         {
             PlayerControllerB? localPlayer = GameNetworkManager.Instance != null
                 ? GameNetworkManager.Instance.localPlayerController
@@ -473,17 +489,34 @@ namespace GanvestCompany
             if (localPlayer == null || localPlayer.playerClientId != clientId || localPlayer.isPlayerDead)
                 return;
 
-            StartCoroutine(StunLocalPlayer(localPlayer));
+            StartCoroutine(StunLocalPlayer(localPlayer, duration));
         }
 
-        private IEnumerator StunLocalPlayer(PlayerControllerB player)
+        private IEnumerator StunLocalPlayer(PlayerControllerB player, float duration)
         {
             bool wasDisabled = player.disableMoveInput;
             player.disableMoveInput = true;
-            float duration = Mathf.Clamp(ConfigValue(GanvestPlugin.StunDuration, 0.8f), 0.3f, 1.0f);
-            yield return new WaitForSeconds(duration);
+            yield return new WaitForSeconds(Mathf.Clamp(duration, 0.3f, 4.0f));
             if (player != null)
                 player.disableMoveInput = wasDisabled;
+        }
+
+        [ClientRpc]
+        private void ApplyLegBreakClientRpc(ulong clientId)
+        {
+            StartOfRound? round = StartOfRound.Instance;
+            if (round == null || round.allPlayerScripts == null)
+                return;
+
+            foreach (PlayerControllerB player in round.allPlayerScripts)
+            {
+                if (player == null || player.playerClientId != clientId || player.isPlayerDead)
+                    continue;
+
+                if (GanvestLegInjury.Apply(player))
+                    GanvestLog.Info("Ganvest applied a broken-leg limp to the stunned player.");
+                return;
+            }
         }
 
         private void PlayEscapeWhisper(PlayerControllerB player)
