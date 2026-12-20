@@ -42,7 +42,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host ''
-Write-Host 'Ganvest Company 0.3.0 - Release build and Thunderstore deployment' -ForegroundColor Cyan
+Write-Host 'Ganvest Company 0.3.1 - Release build and Thunderstore deployment' -ForegroundColor Cyan
 Write-Host "Project:      $projectRoot"
 Write-Host "Game:         $GameDir"
 Write-Host "BepInEx core: $BepInExCore"
