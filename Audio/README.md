@@ -1,17 +1,17 @@
 # Ganvest voice bank
 
-Place these six WAV files in this folder. The release build copies every `Audio/*.wav` file into the mod's `BepInEx/plugins/GanvestCompany/Audio` directory.
+Place the six WAV files in this folder. The release build copies the recordings into the mod's `BepInEx/plugins/GanvestCompany/Audio` directory.
 
-| Filename | Role in game |
+| Your filename | Role in game |
 |---|---|
 | `fa.wav` | Ganvest's short call when the hunt begins |
 | `pepe.wav` | Regular Pepe summon line |
-| `sheine.wav` | Observation / return-to-wandering line |
+| `shneine.wav` | Observation / return-to-wandering line |
 | `watafa.wav` | Stun / close-range taunt |
-| `tongue_twister.wav` | Special rare triple-Pepe summon |
-| `random_phrases.wav` | Ambient Ganvest phrases; automatically split into separate clips at quiet gaps and selected randomly |
+| `ehal-pepe-rmx.wav` | Special rare triple-Pepe summon track with the tongue twister |
+| `koko-shneine-pepe.wav` | Bank of random Ganvest phrases; automatically split into separate clips at quiet gaps and selected randomly |
 
-The runtime also accepts the legacy aliases `shneine.wav` instead of `sheine.wav`, and `ehali_pepe.wav` instead of `tongue_twister.wav`. New installations should use the six names in the table.
+The runtime and validator also accept the previous project names: `sheine.wav` / `shene.wav` for the observation line, `tongue_twister.wav` / `ehali_pepe.wav` for the special summon, and `random_phrases.wav` for the random phrase bank. Your current filenames do not need to be renamed.
 
 ## Audio format
 
@@ -20,7 +20,8 @@ Use:
 - Signed 16-bit samples.
 - 44,100 Hz sample rate.
 - Mono preferred; stereo is accepted.
-- Keep short callouts under 8 seconds and the tongue-twister under 30 seconds.
+- Keep the four short callouts under 8 seconds.
+- Keep the special-summon tongue-twister track under 5 minutes.
 - Keep the random-phrase compilation under 180 seconds.
 - Leave a small amount of headroom (peak at or below -1 dBFS) and avoid clicks at the start/end of each recording.
 
@@ -45,6 +46,6 @@ python .\\tools\\validate_audio.py
 python .\\tools\\validate_audio.py --strict
 ```
 
-The first command reports missing files without blocking development. The strict check is the release gate and requires all six clips to be valid.
+The first command reports missing files without blocking development. The strict check is the release gate and requires all six audio slots to be valid.
 
 Only include recordings you own or are licensed to redistribute. Keep private recordings out of public releases unless the rights holder has explicitly permitted redistribution.
