@@ -33,6 +33,10 @@ namespace GanvestCompany
             new[] { "ehal-pepe-rmx.wav", "tongue_twister.wav", "ehali_pepe.wav" }
         };
 
+        private const int JumpscarePepeVoiceClipIndex = 1;
+        // Exclude index 4: the long remix is reserved for Ganvest's special summon.
+        private static readonly int[] JumpscareOtherVoiceClipIndices = { 0, 2, 3 };
+
         internal static GanvestRuntimeHost? Instance { get; private set; }
 
         private AssetBundle? _assetBundle;
@@ -679,12 +683,33 @@ namespace GanvestCompany
         private static AudioClip? GetJumpscareVoiceClip()
         {
             AudioClip[] clips = GanvestPlugin.VoiceClips;
-            int[] preferredClips = { 3, 0, 1, 2 };
-            foreach (int index in preferredClips)
+            AudioClip? pepeClip = JumpscarePepeVoiceClipIndex < clips.Length
+                ? clips[JumpscarePepeVoiceClipIndex]
+                : null;
+            AudioClip?[] alternatives = new AudioClip?[JumpscareOtherVoiceClipIndices.Length];
+            int alternativeCount = 0;
+
+            foreach (int index in JumpscareOtherVoiceClipIndices)
             {
                 if (index < clips.Length && clips[index] != null)
-                    return clips[index];
+                    alternatives[alternativeCount++] = clips[index];
             }
+
+            // With the full voice bank this is exactly 4/10 Pepe and 6/10 other clips.
+            // Missing files are excluded from the pool instead of causing a null playback.
+            if (pepeClip != null && alternativeCount > 0)
+            {
+                if (UnityEngine.Random.Range(0, 10) < 4)
+                    return pepeClip;
+
+                return alternatives[UnityEngine.Random.Range(0, alternativeCount)];
+            }
+
+            if (pepeClip != null)
+                return pepeClip;
+
+            if (alternativeCount > 0)
+                return alternatives[UnityEngine.Random.Range(0, alternativeCount)];
 
             return null;
         }
