@@ -56,8 +56,8 @@ namespace GanvestCompany
             Logger.LogInfo($"Loading {PluginName} v{PluginVersion} from '{Info.Location}' (plugin component {GetInstanceID()}).");
             InitializeNetcodePatcher();
 
-            SpawnRarity = Config.Bind("Spawning", "Rarity", 8,
-                "Spawn weight on supported indoor moons. Set to 0 to disable spawning.");
+            SpawnRarity = Config.Bind("Spawning", "Rarity", 60,
+                "High relative spawn weight for Ganvest on indoor moons. This is a weight, not a percentage; set to 0 to disable spawning.");
             AggressionChance = Config.Bind("Behaviour", "AggressionChance", 0.68f,
                 "Chance (0-1) to begin hunting when a player is within detection range.");
             DanceChance = Config.Bind("Behaviour", "DanceChance", 0.10f,
