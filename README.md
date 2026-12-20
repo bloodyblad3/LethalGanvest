@@ -1,106 +1,30 @@
 # Ganvest Company
 
-A Lethal Company custom-enemy mod: a cursed, punk-styled Ganvest-inspired pursuer in a black leather jacket. In version 0.4.0 he stalks and chases players, survives four shovel hits, briefly stuns without dealing direct damage, summons up to three attacking Pepe frogs, and uses a synchronized six-file voice bank.
+Ganvest Company is a custom enemy mod for **Lethal Company**. Ganvest watches and hunts players, briefly stuns nearby targets, dances, and summons networked Pepe minions.
 
+## Features
 
-## Обновление 0.4.0
+- Ganvest is defeated after exactly **four shovel hits**.
+- Ganvest does not deal direct contact damage. His close-range stun lasts **1.6 seconds** by default.
+- A successful stun has a **10% chance** to apply a limp until the player dies or the crew returns to orbit.
+- Ganvest can maintain up to **three** networked Pepe minions. Pepe bites deal **12 damage** by default; each Pepe can be defeated with three shovel hits and despawns after 22 seconds.
+- Six voice recordings are included. The complete `koko-shneine-pepe.wav` line is played intact and is never split.
+- The scanner identifies the enemy as **Ganvest**.
 
-Подробная инструкция по применению development-патча, генерации Pepe prefab, обновлению Animator и сборке AssetBundle: [`CHANGELOG.md`](CHANGELOG.md) и [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
+## Dependencies
 
-## Подробный гайд на русском
+Required Thunderstore dependencies:
 
-Пошаговая инструкция для Windows — от установки инструментов и настройки LC-ExampleEnemy до Blender, Unity AssetBundle, Release DLL и проверки мультиплеера: [`docs/GUIDE_RU.md`](docs/GUIDE_RU.md).
+- BepInExPack 5
+- LethalLib
 
-## Current state
+**LethalConfig is optional.** Install it only if you want its in-game configuration menu. The mod continues to use its BepInEx configuration without LethalConfig.
 
-See [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md) for the engineering report and remaining release blockers.
+## Installation
 
-- [x] Initial C# plugin / AI scaffold.
-- [x] Procedural low-poly 3D blockout generated as `GLB` and `OBJ/MTL`.
-- [x] Model preview and reproducible mesh generator.
-- [x] Blender-native scene/FBX export script with the v12 idle gesture preserved and a v13 expressive action set.
-- [x] Unity import and enemy-prefab checklist.
-- [x] Audio extraction/export guide.
-- [ ] Final UVs and proper tattoo / jacket textures.
-- [x] Version 0.4.0 C# update: four-hit Ganvest health, safe BepInEx Chainloader setting check, six-file voice bank, synchronized voice events and one complete ambient voice recording.
-- [x] Version 0.3.0 Unity editor tooling: generate Pepe prefab, update Animator, include both prefabs in AssetBundle.
-- [x] Version 0.3.0 Blender v13 action script (Python syntax-checked; not executed in Blender here).
-- [ ] Import v13 FBX, run Unity editor automation, build AssetBundle, compile/patch DLL, and test in game.
-- [ ] Add the six original/authorized WAV recordings listed in `Audio/README.md`.
-- [ ] Multiplayer test with at least two players.
+Install Ganvest Company through Thunderstore Mod Manager. For multiplayer, every player should use the same mod version so all peers have the required network prefab registrations. The host's combat configuration is authoritative.
 
-The 0.4.0 release package is assembled with `tools/package-thunderstore.ps1` after the Windows AssetBundle, patched Release DLL, and all six WAV files have been validated. The script creates the Thunderstore ZIP with `manifest.json`, `README.md`, `icon.png`, and the plugin files in the correct BepInEx path. The package must still be tested in a clean Thunderstore profile and multiplayer before public upload.
-
-## Character art
-
-See [`Art/README.md`](Art/README.md) for the visual specification and next art steps.
-
-![Ganvest cursed low-poly model blockout](Art/Blender/Ganvest_Cursed_Preview.png)
-
-Main 3D files:
-
-- `Art/Blender/Ganvest_Cursed_Blockout.glb` — portable 3D model with materials.
-- `Art/Blender/Ganvest_Cursed_Blockout.obj` and `material.mtl` — OBJ compatibility import.
-- `Art/Blender/Ganvest_Cursed_Preview.png` — preview render.
-- `Art/Blender/build_mesh_blockout.py` — Python/trimesh generator.
-- `Art/Blender/create_ganvest_cursed_v13_behavior.py` — Blender scene + FBX export script.
-
-## Rebuild / inspect the model
-
-For the GLB/OBJ:
-
-```bash
-python -m pip install trimesh numpy
-cd Art/Blender
-python build_mesh_blockout.py
-```
-
-For an editable Blender scene and FBX, open Blender and run `Art/Blender/create_ganvest_cursed_v13_behavior.py` from the Scripting workspace. Blender is not installed in the current build environment, so the `.blend` and `.fbx` files are not claimed as generated yet.
-
-The generated Blender scene now includes the accepted v12 idle gesture and new expressive `Observe`, `Summon`, `Talk`, and `Stun` actions, with more pronounced Walk/Run motion. The static GLB/OBJ remain non-rigged previews; the rigged FBX is only produced after running the Blender script, and its weights/animations still need manual inspection. See [`Art/README.md`](Art/README.md).
-
-## AI behaviour and config
-
-On startup, the plugin checks `[Chainloader] HideManagerGameObject` in `BepInEx/config/BepInEx.cfg`. If the value is `false`, it creates a one-time `.ganvest-backup` copy and changes only that value to `true`; if already `true`, the config is not rewritten. Because BepInEx reads this setting before loading plugins, the game must be restarted once after the automatic change.
-
-The original EnemyAI Behaviour States remain ordered `Wandering` (0), `Hunting` (1), and `Dancing` (2). Observation, summoning and talking are timed sub-phases, not additional EnemyAI behaviour indices. Ganvest survives exactly four shovel contacts and does not deal direct damage. His close-range stun lasts **1.6 seconds by default** (12-second per-player cooldown); each successful stun has a **10% default chance** to apply the game's limp/critical-injury state until the player dies or the crew returns to orbit.
-
-Ganvest summons up to three networked Pepe. Each Pepe deals **12 damage by default** every 2 seconds, survives three shovel hits, and despawns after 22 seconds. A regular summon spawns up to two Pepe; the special tongue-twister summon now has a **50% default chance on every summon attempt with at least one free Pepe slot**, spawning up to three according to available capacity. The server log records each special-summon roll to make testing easier.
-
-BepInEx config keys include `Spawning/Rarity`, `Behaviour/AggressionChance`, `Behaviour/DanceChance`, `Behaviour/WalkSpeed`, `Behaviour/RunSpeed`, `Minions/SummonCooldown`, `Minions/MaxActivePepe`, `Minions/SpecialSummonChancePercent`, `Minions/PepeAttackDamage`, `Combat/StunDuration`, `Combat/StunCooldown`, `Combat/LegBreakChancePercent`, `Audio/PepeSoundVolume`, and `Audio/VoiceVolume`. With LethalConfig installed, these values appear in its in-game configuration menu; combat values are read when the next eligible action occurs. The host's combat settings determine authoritative enemy/minion behavior.
-
-Pepe have generated spatial sounds for spawning, biting and being hit; these sounds are synthesized at runtime and need no additional WAV assets or Unity AssetBundle changes. The Animator Controller keeps the existing locomotion/death setup and adds triggers `Observe`, `Summon`, `Talk`, and `Stun`. Run `Ganvest Company > Update Animator for 0.3.0` after importing the v13 FBX.
-
-## Voice assets
-
-The runtime voice bank uses the six filenames supplied for this release: `fa.wav`, `pepe.wav`, `shneine.wav`, `watafa.wav`, `ehal-pepe-rmx.wav`, and `koko-shneine-pepe.wav`. The special track is played during the 50%-chance special Pepe summon. The complete `koko-shneine-pepe.wav` recording remains one intact 9.7-second voice line and is never split at pauses. See [`Audio/README.md`](Audio/README.md) for format and validation details.
-
-## Game / Unity requirements
-
-- Lethal Company.
-- BepInExPack, HookGenPatcher, and LethalLib (for the custom enemy registration workflow).
-- LethalConfig 1.4.6 for the in-game configuration menu.
-- .NET SDK for the plugin build.
-- **Unity 2022.3.9f1** for the AssetBundle workflow, as specified in the current Lethal Company Modding Wiki custom-enemy guide. Install it from Unity Hub → Installs → Install Editor → Archive, or use <https://unity.com/releases/editor/whats-new/2022.3.9f1>.
-- **Blender 5.3.1** (the version used for the current local art workflow) for the editable art scene, rig, animation actions, and FBX export.
-
-Important distinction: the Unity Editor / AssetBundle version is `2022.3.9f1`; UnityNetcodePatcher's separate `-uv` compatibility argument is `2022.3.62`. These values refer to different tooling stages and must not be interchanged.
-
-Start from the MIT-licensed [`Hamunii/LC-ExampleEnemy`](https://github.com/Hamunii/LC-ExampleEnemy) repository. It contains the example source, Unity project, and Blender assets. Run its `SETUP-PROJECT.py` as documented, then use its prefab hierarchy and asset-bundle setup as the source of truth. See:
-
-- <https://lethal.wiki/dev/apis/lethallib/custom-enemies/overview>
-- <https://lethal.wiki/dev/apis/lethallib/custom-enemies/unity-project>
-- <https://lethal.wiki/dev/apis/lethallib/custom-enemies/coding-ai>
-- [`Art/Unity/IMPORT_AND_ENEMY_PREFAB.md`](Art/Unity/IMPORT_AND_ENEMY_PREFAB.md)
-- [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
-- [`docs/PROGRESS_REPORT.md`](docs/PROGRESS_REPORT.md)
-- [`docs/UNITY_ASSET_SETUP.md`](docs/UNITY_ASSET_SETUP.md)
-
-## Thunderstore release package
-
-The C# project must be compiled against a local Lethal Company install for a release build. Set `GameDir` (or `LETHAL_COMPANY_DIR`) to the game directory and run `dotnet tool restore` from `Plugin/` before a Release build. The local tool manifest pins UnityNetcodePatcher CLI 4.4.2. Release builds use its `-uv 2022.3.62 -nv 1.12.2 -tv 1.0.0` target and deploy only after the patch step. Do not copy an unpatched DLL into the game.
-
-Once the final enemy prefab and bundle exist, the expected mod folder will look like:
+The packaged mod files are installed under:
 
 ```text
 BepInEx/plugins/GanvestCompany/
@@ -115,33 +39,53 @@ BepInEx/plugins/GanvestCompany/
     └── koko-shneine-pepe.wav
 ```
 
-## Build on Windows
+Ganvest does not edit the shared `BepInEx/config/BepInEx.cfg` file or change global BepInEx settings.
 
-After creating the Unity AssetBundle and installing BepInExPack, open PowerShell in the repository root and run:
+## Configuration
 
-```powershell
-.\tools\build-release.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Lethal Company"
-```
+The BepInEx configuration file is `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`.
 
-The script checks the game/BepInEx paths and AssetBundle, restores the pinned local NetcodePatcher tool, builds Release, patches the DLL, and deploys the patched DLL + AssetBundle + any local WAV files into `BepInEx/plugins/GanvestCompany`. Use `-NoDeploy` to build without copying files into the game.
+| Setting | Default | Purpose |
+|---|---:|---|
+| `Spawning/Rarity` | 8 | Relative indoor spawn weight; 0 disables spawning |
+| `Behaviour/AggressionChance` | 0.68 | Chance to start hunting |
+| `Behaviour/DanceChance` | 0.10 | Chance to dance while wandering |
+| `Behaviour/WalkSpeed` | 2.6 | Wandering speed |
+| `Behaviour/RunSpeed` | 5.5 | Hunting speed |
+| `Minions/SummonCooldown` | 25 s | Time between summon attempts |
+| `Minions/MaxActivePepe` | 3 | Active Pepe limit |
+| `Minions/SpecialSummonChancePercent` | 50% | Chance of the special summon when a slot is free |
+| `Minions/PepeAttackDamage` | 12 | Damage per Pepe bite |
+| `Combat/StunDuration` | 1.6 s | Player movement lock |
+| `Combat/StunCooldown` | 12 s | Per-player stun cooldown |
+| `Combat/LegBreakChancePercent` | 10% | Chance of a persistent limp after a stun |
+| `Audio/PepeSoundVolume` | 0.75 | Generated Pepe sound volume |
+| `Audio/VoiceVolume` | 0.95 | Ganvest voice volume |
 
-## Tests and release gates
+Existing BepInEx config values are preserved when defaults change. For consistent multiplayer behavior, change combat settings on the host.
 
-- Python syntax compilation of both model-generation scripts.
-- GLB export and re-import validation with finite dimensions.
-- OBJ/MTL generated and OBJ references the material library.
-- Project structure / C# source contract checks via `tools/validate_project.py`.
-- WAV validation utility and a single-player / multiplayer release test plan.
+## Build from source (Windows)
 
-See [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) for the complete final verification checklist. Not performed: Blender execution, FBX export, .NET compilation, Unity import, AssetBundle build, or in-game multiplayer testing. Those require Blender, Unity 2022.3.9f1, a local Lethal Company installation, and the game libraries.
+The repository contains source and Unity project files, not a ready-to-install DLL or built AssetBundle. A release package must be built locally.
 
+1. Install the .NET SDK, BepInExPack and Lethal Company.
+2. Open `UnityProject/` with **Unity 2022.3.9f1**. Ensure the local game references are set up, then run **Ganvest Company → Build Windows AssetBundle**. The output is `UnityProject/BuildOutput/StandaloneWindows64/ganvestcompany`.
+3. From the repository root, build and patch the plugin against the installed game:
 
-## Build the Thunderstore package
+   ```powershell
+   .\tools\build-release.ps1 -GameDir "C:\path\to\Lethal Company" -NoDeploy
+   ```
 
-After the local Release build has produced a NetcodePatcher-processed DLL and Unity has built the Windows AssetBundle, place all six valid recordings in `Audio/` and run:
+4. Ensure all six validated recordings are present under `Audio/`, then create the Thunderstore ZIP:
 
-```powershell
-.\tools\package-thunderstore.ps1 -Version 0.4.0
-```
+   ```powershell
+   .\tools\package-thunderstore.ps1 -Version 0.4.0
+   ```
 
-The packager creates `dist/bloodyblad3-GanvestCompany-0.4.0.zip` with the required Thunderstore manifest, generated 256×256 icon, README, plugin DLL, AssetBundle and six WAV files. Upload that ZIP to Thunderstore's Lethal Company community to publish it; it will then appear in Thunderstore Mod Manager's online list.
+The package script requires the locally generated Release DLL and Windows AssetBundle. It validates all six WAV files and creates a 256×256 Thunderstore icon from `Thunderstore/icon-source.png`.
+
+The GitHub Actions workflow performs project-contract checks and a compile-only CI build. It does **not** run Unity, build the AssetBundle, run NetcodePatcher against an installed game, or perform in-game tests.
+
+## License and third-party notices
+
+The repository includes the upstream Unity template license under `UnityProject/LICENSE` and the corresponding notice in `ThirdPartyNotices/`. These notices cover the identified third-party template material; they do not declare a license for the original Ganvest Company mod or its recordings.
