@@ -199,6 +199,9 @@ if update_start < 0 or apply_start < 0 or "ApplyState();" in injury[update_start
     errors.append("Leg injury must not reassert vanilla player state on every Update")
 
 plugin = sources.get("GanvestPlugin.cs", "")
+spawn_rarity = re.search(r'Config\.Bind\("Spawning",\s*"Rarity",\s*(\d+)', plugin)
+if spawn_rarity is None or spawn_rarity.group(1) != "60":
+    errors.append("Ganvest default Spawning/Rarity must be 60")
 for token in (
     "[BepInDependency(LethalLib.Plugin.ModGUID)]",
     '[BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]',
@@ -256,6 +259,10 @@ for filename, source in sources.items():
         errors.append(f"Unexpected Harmony patch found in runtime source: {filename}")
 
 # Prefab and registration contracts.
+enemy_type = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyType.asset").read_text(encoding="utf-8")
+if "  PowerLevel: 1" not in enemy_type or "  MaxCount: 2" not in enemy_type:
+    errors.append("Ganvest spawn balance must retain PowerLevel 1 and MaxCount 2")
+
 enemy_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
 if "  enemyHP: 4" not in enemy_prefab:
     errors.append("Ganvest prefab must serialize enemyHP as 4")
