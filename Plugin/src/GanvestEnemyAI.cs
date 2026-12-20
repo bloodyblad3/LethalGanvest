@@ -767,7 +767,10 @@ namespace GanvestCompany
                 return;
 
             int clipIndex = available[_random.Next(availableCount)];
-            AudioClip clip = clips[clipIndex];
+            AudioClip? clip = clips[clipIndex];
+            if (clip == null)
+                return;
+
             PlayAnimationClientRpc("Talk");
             _talkAnimationEndsAt = Time.time + Mathf.Clamp(clip.length, 0.65f, 4.5f);
             PlayVoiceClientRpc(clipIndex);
