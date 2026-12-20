@@ -6,15 +6,30 @@ Resolve the runtime condition where Ganvest logs that the Pepe prefab was regist
 
 Do not change Ganvest's intended behaviour, spawn limits, Pepe combat tuning, Unity prefab hierarchy, or AssetBundle naming unless evidence shows they are involved.
 
-## Findings from source and logs
+## Confirmed runtime evidence (2026-12-20)
+
+The user's latest `LogOutput.log` shows this exact sequence:
+
+1. BepInEx loads the active DLL from the expected Thunderstore profile path.
+2. Ganvest successfully loads and registers the Pepe network prefab (plugin instance `-80`, prefab instance `10332`).
+3. The same active plugin instance immediately logs `released its shared runtime references`.
+4. Later, Ganvest attempts to summon and logs `Pepe prefab runtime reference is null at summon time`.
+
+This proves the prefab lookup and network-prefab registration succeed. The runtime reference is cleared afterward by `GanvestPlugin.OnDestroy()`; the summon failure is downstream of that cleanup, not an AssetBundle, NavMesh, or missing-prefab failure.
+
+The sequence matches a documented BepInEx failure mode: a game's early scene cleanup destroys the BepInEx Manager GameObject, which destroys loaded `BaseUnityPlugin` components. BepInEx's troubleshooting guide recommends enabling `HideManagerGameObject = true` in `BepInEx.cfg` for plugins that load but stop working afterward. See https://docs.bepinex.dev/v5.4.21/articles/user_guide/troubleshooting.html.
+
+The log also contains `Skipping [Ganvest Company 0.3.0] because a newer version exists (Ganvest Company 0.3.0)`. BepInEx discovered more than one candidate with the same plugin GUID; it selected one candidate and skipped another. This is a separate installation-cleanup item and does not explain the active instance's `OnDestroy()` event by itself.
+
+## Source findings
 
 - [x] `GanvestPlugin.RegisterEnemyFromBundle()` loads the exact Pepe asset, validates its `NetworkObject`, registers it, and stores it in the static `PepePrefab` property.
-- [x] `GanvestEnemyAI.BeginSummon()` is where the reported warning is emitted. Its condition is specifically `GanvestPlugin.PepePrefab == null`; this is not a NavMesh or network-spawn failure.
-- [x] The only normal null assignments to that property in the current source are the invalid-prefab guard and `GanvestPlugin.OnDestroy()`. A successful registration log rules out the invalid-prefab branch for that load.
-- [x] `OnDestroy()` currently clears the shared static reference without checking whether the destroying component owns it. This is a lifecycle hazard and is hardened below.
-- [x] The BepInEx warning “Skipping ... because a newer version exists” means multiple copies with the same plugin GUID were discovered; the loader selects one version and skips the other. A timestamped backup was previously placed under the profile's `BepInEx/plugins` directory, so it must be moved outside the scanned plugin tree before the next in-game check.
-- [x] After fixing NU1605, CI compiled the DLL but its post-build NetcodePatcher invocation failed with generic Windows process error 9020. The patcher is now gated to local Release builds; CI performs restore and compile-only validation using the pinned game reference assemblies.
-- [x] Existing GitHub Actions run fails before compilation with NU1605: `LethalCompany.GameLibs.Steam 81.0.5-ngd.0` requires `UnityEngine.Modules >= 2022.3.62`, while the project pins `2022.3.9`.
+- [x] `GanvestEnemyAI.BeginSummon()` reports the null runtime reference; the condition is specifically `GanvestPlugin.PepePrefab == null`.
+- [x] The current active plugin instance is the owner of the static shared state when its `OnDestroy()` runs. The ownership guard prevents a different duplicate component from clearing that state, but it cannot prevent the active component itself from being destroyed by BepInEx/Unity.
+- [x] The latest runtime log confirms successful prefab registration followed by cleanup from the active instance.
+- [x] BepInEx documents `HideManagerGameObject = true` as the remedy when the manager GameObject is destroyed by the game.
+- [x] BepInEx's duplicate-plugin warning means more than one candidate with the same GUID was found; the duplicate candidates should be identified and backup copies moved outside the plugin scan tree.
+- [x] CI project validation, NuGet restore, and Release DLL compilation passed on this PR revision. NetcodePatcher remains a local-only Release step.
 
 ## Implementation checklist
 
@@ -24,20 +39,21 @@ Do not change Ganvest's intended behaviour, spawn limits, Pepe combat tuning, Un
 - [x] Make summon-time diagnostics distinguish a lost runtime reference from an AssetBundle lookup failure.
 - [x] Capture the validated prefab reference once for a spawn group.
 - [x] Align and pin CI compile-time Unity/GameLibs packages to resolve NU1605.
-- [x] Run the existing offline project validator in GitHub Actions and add a regression assertion for lifecycle ownership.
+- [x] Run the offline project validator in GitHub Actions and add a regression assertion for lifecycle ownership.
 - [x] Keep NetcodePatcher enabled for local Release builds while skipping its unsupported CI invocation.
-- [x] Obtain a green GitHub Actions build (project validation, NuGet restore, and Release DLL compilation all passed on the current PR revision; NetcodePatcher is intentionally a local-only step).
+- [x] Obtain a green GitHub Actions build (project validation, NuGet restore, and Release DLL compilation passed; NetcodePatcher is intentionally a local-only step).
 
 ## Required local verification
 
-The GitHub connector cannot launch the user's Unity Editor or Lethal Company installation. After the branch build is green:
+The GitHub connector cannot edit the user's local Thunderstore profile or launch Lethal Company. Before the next in-game check:
 
-- [ ] Move every `GanvestCompany.backup.*` folder out of `BepInEx/plugins`; leave exactly one active `GanvestCompany.dll` and its matching `ganvestcompany` bundle in the plugin folder.
-- [ ] Build/deploy the Release DLL with the user's local game assemblies and NetcodePatcher.
-- [ ] Rebuild the Windows AssetBundle only if the local bundle does not already contain the validated Pepe prefab.
-- [ ] Launch a solo game and confirm the log identifies the active DLL path, registers Pepe, begins summoning, and reports spawned Pepe instances without a null-reference warning.
+- [ ] Open `<profile>\\BepInEx\\config\\BepInEx.cfg`; under `[Chainloader]`, set `HideManagerGameObject = true`. If the key is absent, add it under that section. Restart the game fully after saving.
+- [ ] Search recursively under `<profile>\\BepInEx\\plugins` for `GanvestCompany.dll`. Keep only the intended active copy in `GanvestCompany\\GanvestCompany.dll`; move all backup/duplicate copies outside `BepInEx\\plugins` rather than leaving them in the plugin scan tree.
+- [ ] Rebuild/deploy the Release DLL with the user's local game assemblies and NetcodePatcher only if the installed DLL is not the current PR build.
+- [ ] Rebuild the Windows AssetBundle only if the local bundle does not contain the already successfully loaded Pepe prefab.
+- [ ] Launch a solo game. The active instance must not log `released its shared runtime references` during startup or before summoning. Confirm the log reaches the summon phase and spawns Pepe without the null-reference warning. A cleanup log at final game shutdown is not itself a failure.
 - [ ] Repeat with a second player and verify the network prefab spawns on both clients.
 
 ## Boundaries
 
-A successful CI build validates source compilation against the pinned NuGet game libraries. It does not replace the required local AssetBundle and in-game tests.
+A successful CI build validates source compilation against the pinned NuGet game libraries. It does not replace the required local configuration, AssetBundle, or in-game tests.
