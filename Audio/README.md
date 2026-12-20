@@ -9,9 +9,9 @@ Place the six WAV files in this folder. The release build copies the recordings 
 | `shneine.wav` | Observation / return-to-wandering line |
 | `watafa.wav` | Stun / close-range taunt |
 | `ehal-pepe-rmx.wav` | Special rare triple-Pepe summon track with the tongue twister |
-| `koko-shneine-pepe.wav` | Bank of random Ganvest phrases; automatically split into separate clips at quiet gaps and selected randomly |
+| `koko-shneine-pepe.wav` | One complete ambient Ganvest voice line: Pepe, Shneine, fa, watafa and watafo. It is played as one intact recording, never split into pieces. |
 
-The runtime and validator also accept the previous project names: `sheine.wav` / `shene.wav` for the observation line, `tongue_twister.wav` / `ehali_pepe.wav` for the special summon, and `random_phrases.wav` for the random phrase bank. Your current filenames do not need to be renamed.
+The runtime and validator also accept the previous project names: `sheine.wav` / `shene.wav` for the observation line, `tongue_twister.wav` / `ehali_pepe.wav` for the special summon, and `random_phrases.wav` as the previous filename for the complete ambient line. Your current filenames do not need to be renamed.
 
 ## Audio format
 
@@ -22,10 +22,10 @@ Use:
 - Mono preferred; stereo is accepted.
 - Keep the four short callouts under 8 seconds.
 - Keep the special-summon tongue-twister track under 5 minutes.
-- Keep the random-phrase compilation under 180 seconds.
+- Keep the complete ambient recording under 180 seconds.
 - Leave a small amount of headroom (peak at or below -1 dBFS) and avoid clicks at the start/end of each recording.
 
-The random phrase bank is split at silence automatically. Leave a clear pause of about 0.2 seconds or longer between phrases. The splitter detects pauses using a low-level RMS threshold and keeps a short bit of padding around each phrase. If the file contains no clear pauses, it will be treated as one long random line.
+The ambient recording is loaded and played from beginning to end as a single clip. Pauses inside the recording are preserved; the mod does not inspect or split them.
 
 ## Prepare / convert audio
 
