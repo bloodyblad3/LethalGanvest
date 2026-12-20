@@ -1,4 +1,6 @@
-# Ganvest Company 0.3.0 — local integration checklist
+# Ganvest Company 0.3.1 — local integration checklist
+
+> **Runtime note:** Ganvest now creates its own private persistent runtime host. Keep `HideManagerGameObject` at its normal setting (`false`); this plugin no longer needs the global BepInEx manager object hidden. The runtime host owns the AssetBundle, Pepe prefab and voice bank independently, without modifying other plugins' GameObjects.
 
 This patch changes C# source and adds Unity/Blender editor tools. It does **not** contain a compiled DLL, game-specific AssetBundle, or voice recordings. Build those locally with the exact Lethal Company installation and Unity Editor used by the project.
 
@@ -45,6 +47,8 @@ Open `UnityProject` in **Unity 2022.3.9f1** and wait for scripts/FBX to import. 
 2. `Update Animator for 0.3.0` — imports the four new action clips into the existing `GanvestAnimator` and preserves existing locomotion/death states.
 3. `Build Windows AssetBundle` — includes both `GanvestEnemyType` and `GanvestPepe`.
 
+**Rendering requirement:** Pepe's five materials must use `HDRP/Lit`, not Unity's Built-in `Standard` shader. The prefab generator now upgrades already-existing material assets to `HDRP/Lit` as well as creating new ones. After updating the source, run `Create or Rebuild Pepe Prefab` first and then rebuild the Windows AssetBundle; deploying only the DLL does not update these materials.
+
 Check Unity Console for errors after each step. The Ganvest prefab's EnemyAI Behaviour States must remain `Wandering`, `Hunting`, `Dancing` in that order. Do not add new EnemyAI behaviour-state entries for Observe/Summon/Talk/Stun; they are animation/timing sub-phases.
 
 ## 5. Release build/deploy
@@ -53,14 +57,18 @@ Run the same `build-release-thunderstore.ps1` workflow that successfully built v
 
 ## 6. Audio files
 
-Place recordings in `Audio` before Release so the script copies them into the plugin folder:
+Place all six recordings in `Audio` before Release so the build script copies them into the plugin folder:
 
-- `pepe.wav` — required, casual phrase.
-- `shneine.wav` — required, casual/taunting phrase.
-- `fa.wav` — required, hunt/summon line.
-- `ehali_pepe.wav` — optional rare triple-summon tongue-twister. If absent, the special summon uses `fa.wav`.
+- `fa.wav` — hunt begins.
+- `pepe.wav` — regular Pepe summon.
+- `shene.wav` — observation / returning to wandering.
+- `watafa.wav` — close-range stun.
+- `tongue_twister.wav` — rare special triple-Pepe summon.
+- `random_phrases.wav` — a compilation of Ganvest phrases. Runtime automatically splits it at quiet gaps (leave at least about 0.2s between phrases) and randomly selects a segment for ambient chatter.
 
-Use only recordings you own or have permission to redistribute. The patch does not bundle audio. Validate with `python .\tools\validate_audio.py` (use `--strict` only after adding all three required files).
+Use signed 16-bit PCM, 44.1 kHz, mono or stereo. Legacy aliases `shneine.wav` and `ehali_pepe.wav` are accepted for the shene and tongue-twister slots. Use only recordings you own or have permission to redistribute.
+
+Validate with `python .\tools\validate_audio.py`, then use `python .\tools\validate_audio.py --strict` before packaging.
 
 ## 7. Text-only test checklist
 

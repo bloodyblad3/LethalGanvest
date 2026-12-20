@@ -1,48 +1,51 @@
-# Voice clip preparation
+# Ganvest voice bank
 
-The runtime folder expects these files:
+Place the six WAV files in this folder. The release build copies the recordings into the mod's `BepInEx/plugins/GanvestCompany/Audio` directory.
 
-| Required filename | Spoken line |
+| Your filename | Role in game |
 |---|---|
-| `pepe.wav` | «пепе» |
-| `shneine.wav` | «шнейне» |
-| `fa.wav` | «фа» |
-| `ehali_pepe.wav` | «Ехал Пепе через Шнене…» (optional rare triple-summon line) |
+| `fa.wav` | Ganvest's short call when the hunt begins |
+| `pepe.wav` | Regular Pepe summon line |
+| `shneine.wav` | Observation / return-to-wandering line |
+| `watafa.wav` | Stun / close-range taunt |
+| `ehal-pepe-rmx.wav` | Special rare triple-Pepe summon track with the tongue twister |
+| `koko-shneine-pepe.wav` | One complete ambient Ganvest voice line: Pepe, Shneine, fa, watafa and watafo. It is played as one intact recording, never split into pieces. |
 
-## Audio target
+The runtime and validator also accept the previous project names: `sheine.wav` / `shene.wav` for the observation line, `tongue_twister.wav` / `ehali_pepe.wav` for the special summon, and `random_phrases.wav` as the previous filename for the complete ambient line. Your current filenames do not need to be renamed.
 
-- WAV, PCM signed 16-bit.
-- 44,100 Hz sample rate; mono is preferred for spatial enemy voice playback.
-- Keep each clip short, cleanly trimmed, and with a tiny fade at the start/end to avoid clicks.
-- Leave a little headroom; do not peak above -1 dBFS.
-- Avoid music beds and long silence. Keep the original phrase intelligible.
+## Audio format
 
-## How to create the clips
+Use:
+- WAV container, uncompressed PCM.
+- Signed 16-bit samples.
+- 44,100 Hz sample rate.
+- Mono preferred; stereo is accepted.
+- Keep the four short callouts under 8 seconds.
+- Keep the special-summon tongue-twister track under 5 minutes.
+- Keep the complete ambient recording under 180 seconds.
+- Leave a small amount of headroom (peak at or below -1 dBFS) and avoid clicks at the start/end of each recording.
 
-1. Open a source clip you are allowed to edit in Audacity: <https://www.audacityteam.org/download/>.
-2. Select only the phrase (include a little natural breath if it helps the timing).
-3. Use Effect → Volume and Compression → Normalize, target peak about `-1 dB`.
-4. Add a very short fade-in/fade-out if the edit starts or ends abruptly.
-5. Export with File → Export Audio → WAV (Microsoft) → Signed 16-bit PCM; convert to mono if needed.
-6. Save using the exact lowercase filenames above.
+The ambient recording is loaded and played from beginning to end as a single clip. Pauses inside the recording are preserved; the mod does not inspect or split them.
 
-FFmpeg alternative for a clip you own or are licensed to edit:
+## Prepare / convert audio
+
+Audacity: import the source, trim the phrase, use Effect → Volume and Compression → Normalize (peak about -1 dB), then File → Export Audio → WAV (Microsoft) → Signed 16-bit PCM. Convert to mono when practical.
+
+FFmpeg example for a recording you own or have permission to edit:
 
 ```bash
-ffmpeg -i source-video.mp4 -ss 00:00:04.200 -to 00:00:05.100 -vn -ac 1 -ar 44100 -c:a pcm_s16le pepe.wav
+ffmpeg -i source-file -vn -ac 1 -ar 44100 -c:a pcm_s16le fa.wav
 ```
 
-Replace the timestamps with the actual phrase boundaries. This command is an example only; no cut timestamps have been verified for the Telegram posts.
+## Validate before packaging
 
-## Source / permission
+Run from the repository root:
 
-The official public Telegram channel is <https://t.me/cartelgunwest>. Two previously identified post links are:
+```powershell
+python .\\tools\\validate_audio.py
+python .\\tools\\validate_audio.py --strict
+```
 
-- <https://t.me/cartelgunwest/5339>
-- <https://t.me/cartelgunwest/5333>
+The first command reports missing files without blocking development. The strict check is the release gate and requires all six audio slots to be valid.
 
-Telegram's web preview does not expose enough audio detail here to verify exact timestamps or guarantee that each contains a clean isolated phrase. Listen to the source yourself and choose the best recordings. Do not include the audio in a public mod release unless you have permission to redistribute it. Until then, keep the clips local/private and omit them from release archives.
-
-## Validate the clips
-
-After adding the three files, run `python tools/validate_audio.py` from the repository root. Use `python tools/validate_audio.py --strict` as a final packaging gate; it exits non-zero if any required file is missing or invalid.
+Only include recordings you own or are licensed to redistribute. Keep private recordings out of public releases unless the rights holder has explicitly permitted redistribution.

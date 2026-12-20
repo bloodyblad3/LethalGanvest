@@ -42,7 +42,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host ''
-Write-Host 'Ganvest Company 0.3.0 - Release build and Thunderstore deployment' -ForegroundColor Cyan
+Write-Host 'Ganvest Company 0.4.0 - Release build and Thunderstore deployment' -ForegroundColor Cyan
 Write-Host "Project:      $projectRoot"
 Write-Host "Game:         $GameDir"
 Write-Host "BepInEx core: $BepInExCore"
@@ -50,6 +50,16 @@ Write-Host "Deploy to:    $PluginsDir"
 Write-Host ''
 
 $audioDir = Join-Path $projectRoot 'Audio'
+$requiredAudio = @('fa.wav', 'pepe.wav', 'shneine.wav', 'watafa.wav', 'ehal-pepe-rmx.wav', 'koko-shneine-pepe.wav')
+foreach ($name in $requiredAudio) {
+    if (!(Test-Path -LiteralPath (Join-Path $audioDir $name) -PathType Leaf)) {
+        throw "Required Ganvest voice file is missing: Audio\\$name. Add all six WAV recordings before making a release."
+    }
+}
+Write-Host 'Validating the six required WAV files...' -ForegroundColor Cyan
+python (Join-Path $PSScriptRoot 'validate_audio.py') --strict
+if ($LASTEXITCODE -ne 0) { throw 'Audio validation failed. Release build stopped.' }
+
 $audioFiles = @(Get-ChildItem -LiteralPath $audioDir -Filter '*.wav' -File -ErrorAction SilentlyContinue)
 if ($audioFiles.Count -eq 0) {
     Write-Warning 'No WAV files found in Audio. The mod will load without voice clips until recordings are added.'

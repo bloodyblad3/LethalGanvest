@@ -11,12 +11,15 @@ jobs:
       CI: true
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate project contracts
+        run: python tools/validate_project.py
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Restore local tools
-        run: dotnet tool restore --tool-manifest Plugin/.config/dotnet-tools.json
       - name: Restore project
         run: dotnet restore Plugin/GanvestCompany.csproj
-      - name: Build and NetcodePatch plugin
+      - name: Build Release plugin (CI compile-only)
         run: dotnet build Plugin/GanvestCompany.csproj --configuration Release --no-restore /p:CI=true

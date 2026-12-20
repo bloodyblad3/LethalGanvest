@@ -1,49 +1,60 @@
 using System;
-using System.Collections;
-using System.IO;
 using System.Reflection;
+using System.IO;
+using System.Text;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
-using LethalLib.Modules;
 using UnityEngine;
-using Unity.Netcode;
-using UnityEngine.Networking;
 
 namespace GanvestCompany
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInDependency(LethalLib.Plugin.ModGUID)]
+    [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class GanvestPlugin : BaseUnityPlugin
     {
         public const string PluginGuid = "com.ganvestcompany.ganvestcompany";
         public const string PluginName = "Ganvest Company";
-        public const string PluginVersion = "0.3.0";
+        public const string PluginVersion = "0.4.0";
 
-        private const string BundleFileName = "ganvestcompany";
-        private const string EnemyAssetName = "GanvestEnemyType";
-        private const string PepePrefabAssetName = "assets/modassets/ganvestcompany/ganvestpepe.prefab";
-        private AssetBundle? _assetBundle;
+        private static GanvestPlugin? _activeInstance;
 
-        internal static AudioClip[] VoiceClips { get; private set; } = Array.Empty<AudioClip>();
-        internal static GameObject? PepePrefab { get; private set; }
-        internal static ConfigEntry<int> SpawnRarity { get; private set; } = null!; 
-        internal static ConfigEntry<float> AggressionChance { get; private set; } = null!; 
-        internal static ConfigEntry<float> DanceChance { get; private set; } = null!; 
-        internal static ConfigEntry<float> WalkSpeed { get; private set; } = null!; 
-        internal static ConfigEntry<float> RunSpeed { get; private set; } = null!; 
+        internal static AudioClip[] VoiceClips { get; set; } = Array.Empty<AudioClip>();
+        internal static AudioClip? AmbientVoiceClip { get; set; }
+        internal static GameObject? PepePrefab { get; set; }
+
+        internal static ConfigEntry<int> SpawnRarity { get; private set; } = null!;
+        internal static ConfigEntry<float> AggressionChance { get; private set; } = null!;
+        internal static ConfigEntry<float> DanceChance { get; private set; } = null!;
+        internal static ConfigEntry<float> WalkSpeed { get; private set; } = null!;
+        internal static ConfigEntry<float> RunSpeed { get; private set; } = null!;
         internal static ConfigEntry<float> PepeSummonCooldown { get; private set; } = null!;
         internal static ConfigEntry<int> PepeMaxActive { get; private set; } = null!;
         internal static ConfigEntry<float> StunDuration { get; private set; } = null!;
-        internal static ConfigEntry<float> StunCooldown { get; private set; } = null!; 
-        internal static ConfigEntry<float> VoiceVolume { get; private set; } = null!; 
-        internal static ManualLogSource LoggerInstance { get; private set; } = null!; 
+        internal static ConfigEntry<float> StunCooldown { get; private set; } = null!;
+        internal static ConfigEntry<int> LegBreakChancePercent { get; private set; } = null!;
+        internal static ConfigEntry<int> SpecialSummonChancePercent { get; private set; } = null!;
+        internal static ConfigEntry<int> PepeAttackDamage { get; private set; } = null!;
+        internal static ConfigEntry<float> PepeSoundVolume { get; private set; } = null!;
+        internal static ConfigEntry<float> VoiceVolume { get; private set; } = null!;
+        internal static ManualLogSource LoggerInstance { get; private set; } = null!;
 
         private void Awake()
         {
+            if (_activeInstance != null && !ReferenceEquals(_activeInstance, this))
+            {
+                Logger.LogWarning($"Duplicate {PluginName} component detected. Active DLL: '{_activeInstance.Info.Location}'. Ignoring duplicate from '{Info.Location}'.");
+                enabled = false;
+                Destroy(this);
+                return;
+            }
+
+            _activeInstance = this;
             LoggerInstance = Logger;
+            EnsureBepInExManagerHidden();
+            Logger.LogInfo($"Loading {PluginName} v{PluginVersion} from '{Info.Location}' (plugin component {GetInstanceID()}).");
             InitializeNetcodePatcher();
-            Logger.LogInfo($"Loading {PluginName} v{PluginVersion}");
 
             SpawnRarity = Config.Bind("Spawning", "Rarity", 8,
                 "Spawn weight on supported indoor moons. Set to 0 to disable spawning.");
@@ -59,20 +70,138 @@ namespace GanvestCompany
                 "Cooldown between Pepe summoning attempts in seconds.");
             PepeMaxActive = Config.Bind("Minions", "MaxActivePepe", 3,
                 "Maximum number of summoned Pepe minions alive at once (1-3).");
-            StunDuration = Config.Bind("Combat", "StunDuration", 0.8f,
-                "Brief movement stun applied by Ganvest; Ganvest deals no direct damage.");
+            StunDuration = Config.Bind("Combat", "StunDuration", 1.6f,
+                "Movement lock duration when Ganvest stuns a player, in seconds (0.3-4.0).");
             StunCooldown = Config.Bind("Combat", "StunCooldown", 12f,
                 "Per-player cooldown between Ganvest stuns in seconds.");
+            LegBreakChancePercent = Config.Bind("Combat", "LegBreakChancePercent", 10,
+                "Chance (0-100%) that a successful Ganvest stun causes a persistent limp until death/revive or return to orbit.");
+            SpecialSummonChancePercent = Config.Bind("Minions", "SpecialSummonChancePercent", 50,
+                "Chance (0-100%) for the tongue-twister summon on each summon attempt when at least one Pepe slot is free.");
+            PepeAttackDamage = Config.Bind("Minions", "PepeAttackDamage", 12,
+                "Damage dealt by each Pepe bite (1-50).");
+            PepeSoundVolume = Config.Bind("Audio", "PepeSoundVolume", 0.75f,
+                "Volume of Pepe's generated spawn, bite and hit sounds (0-1).");
             VoiceVolume = Config.Bind("Audio", "VoiceVolume", 0.95f,
-                "Spatial voice clip volume (0-1).");
+                "Spatial Ganvest voice clip volume (0-1).");
 
-            StartCoroutine(LoadVoiceClips());
-            RegisterEnemyFromBundle();
+            GanvestRuntimeHost.Initialize(Info.Location, Logger);
+        }
+
+
+        private void EnsureBepInExManagerHidden()
+        {
+            string configPath = Path.Combine(Paths.ConfigPath, "BepInEx.cfg");
+            if (!File.Exists(configPath))
+            {
+                Logger.LogWarning($"Could not verify HideManagerGameObject because BepInEx.cfg was not found: {configPath}");
+                return;
+            }
+
+            try
+            {
+                string original = File.ReadAllText(configPath);
+                string[] lines = original.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None);
+                int sectionStart = -1;
+                int sectionEnd = lines.Length;
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string trimmed = lines[i].Trim();
+                    if (trimmed.Equals("[Chainloader]", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sectionStart = i;
+                        for (int j = i + 1; j < lines.Length; j++)
+                        {
+                            string next = lines[j].Trim();
+                            if (next.StartsWith("[", StringComparison.Ordinal) && next.EndsWith("]", StringComparison.Ordinal))
+                            {
+                                sectionEnd = j;
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                }
+
+                if (sectionStart >= 0)
+                {
+                    for (int i = sectionStart + 1; i < sectionEnd; i++)
+                    {
+                        string trimmed = lines[i].Trim();
+                        if (!trimmed.StartsWith("HideManagerGameObject", StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        int equals = trimmed.IndexOf('=');
+                        if (equals < 0)
+                            continue;
+
+                        string value = trimmed.Substring(equals + 1).Split('#')[0].Trim();
+                        if (value.Equals("true", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Logger.LogInfo("BepInEx Chainloader.HideManagerGameObject is already true; BepInEx.cfg was left untouched.");
+                            return;
+                        }
+
+                        if (!value.Equals("false", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Logger.LogWarning($"HideManagerGameObject has an unrecognized value '{value}'. BepInEx.cfg was left untouched.");
+                            return;
+                        }
+
+                        lines[i] = System.Text.RegularExpressions.Regex.Replace(
+                            lines[i],
+                            @"(HideManagerGameObject\s*=\s*)false",
+                            "$1true",
+                            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, lines));
+                        Logger.LogWarning("Changed BepInEx.cfg: [Chainloader] HideManagerGameObject=false -> true. This setting is read before plugins load; restart the game for it to take effect.");
+                        return;
+                    }
+
+                    var updated = new System.Collections.Generic.List<string>(lines);
+                    updated.Insert(sectionEnd, "HideManagerGameObject = true");
+                    WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, updated));
+                    Logger.LogWarning("Added [Chainloader] HideManagerGameObject=true to BepInEx.cfg. Restart the game for it to take effect.");
+                    return;
+                }
+
+                var appended = new System.Collections.Generic.List<string>(lines);
+                if (appended.Count > 0 && !string.IsNullOrEmpty(appended[appended.Count - 1]))
+                    appended.Add(string.Empty);
+                appended.Add("[Chainloader]");
+                appended.Add("HideManagerGameObject = true");
+                WriteBepInExConfigSafely(configPath, string.Join(Environment.NewLine, appended));
+                Logger.LogWarning("Added a [Chainloader] section with HideManagerGameObject=true to BepInEx.cfg. Restart the game for it to take effect.");
+            }
+            catch (Exception exception)
+            {
+                Logger.LogError("Could not update BepInEx.cfg safely: " + exception.Message);
+            }
+        }
+
+        private static void WriteBepInExConfigSafely(string configPath, string contents)
+        {
+            string backupPath = configPath + ".ganvest-backup";
+            if (!File.Exists(backupPath))
+                File.Copy(configPath, backupPath, false);
+
+            string temporaryPath = configPath + ".ganvest-tmp";
+            File.WriteAllText(temporaryPath, contents, new UTF8Encoding(false));
+            try
+            {
+                File.Replace(temporaryPath, configPath, null);
+            }
+            catch
+            {
+                File.Copy(temporaryPath, configPath, true);
+                File.Delete(temporaryPath);
+            }
         }
 
         private static void InitializeNetcodePatcher()
         {
-            // Required by UnityNetcodePatcher. Run once before NetworkPrefabs.RegisterNetworkPrefab.
+            // Required by UnityNetcodePatcher before NetworkPrefabs.RegisterNetworkPrefab.
             Assembly assembly = Assembly.GetExecutingAssembly();
             foreach (Type type in assembly.GetTypes())
             {
@@ -88,137 +217,12 @@ namespace GanvestCompany
             }
         }
 
-        private void RegisterEnemyFromBundle()
-        {
-            string pluginDirectory = Path.GetDirectoryName(Info.Location) ?? Paths.PluginPath;
-            string bundlePath = Path.Combine(pluginDirectory, BundleFileName);
-
-            if (!File.Exists(bundlePath))
-            {
-                Logger.LogError($"AssetBundle is missing: {bundlePath}. Build it from the Unity project first; Ganvest will not spawn.");
-                return;
-            }
-
-            _assetBundle = AssetBundle.LoadFromFile(bundlePath);
-            if (_assetBundle == null)
-            {
-                Logger.LogError("Failed to load Ganvest AssetBundle. Check that it was built for Windows and matches the game Unity version.");
-                return;
-            }
-
-            GameObject? pepePrefab = _assetBundle.LoadAsset<GameObject>(PepePrefabAssetName);
-            PepePrefab = pepePrefab;
-            if (pepePrefab == null)
-            {
-                Logger.LogError($"Asset '{PepePrefabAssetName}' was not found in the AssetBundle. Ganvest will load, but cannot summon Pepe until the frog prefab is bundled.");
-            }
-            else if (pepePrefab.GetComponent<NetworkObject>() == null)
-            {
-                Logger.LogError($"Prefab '{PepePrefabAssetName}' has no NetworkObject. Pepe summoning is disabled.");
-                PepePrefab = null;
-            }
-            else
-            {
-                LethalLib.Modules.NetworkPrefabs.RegisterNetworkPrefab(pepePrefab);
-                Logger.LogInfo("Pepe minion network prefab registered successfully.");
-            }
-
-            EnemyType enemyType = _assetBundle.LoadAsset<EnemyType>(EnemyAssetName);
-            if (enemyType == null || enemyType.enemyPrefab == null)
-            {
-                Logger.LogError($"Asset '{EnemyAssetName}' or its enemy prefab was not found in the AssetBundle.");
-                return;
-            }
-
-            if (SpawnRarity.Value <= 0)
-            {
-                Logger.LogInfo("Spawn rarity is 0; Ganvest registration skipped by configuration.");
-                return;
-            }
-
-            LethalLib.Modules.NetworkPrefabs.RegisterNetworkPrefab(enemyType.enemyPrefab);
-            Enemies.RegisterEnemy(
-                enemyType,
-                Math.Max(0, SpawnRarity.Value),
-                Levels.LevelTypes.All,
-                Enemies.SpawnType.Default,
-                (TerminalNode)null!,
-                (TerminalKeyword)null!);
-
-            Logger.LogInfo("Ganvest enemy registered successfully.");
-        }
-
-        private IEnumerator LoadVoiceClips()
-        {
-            string pluginDirectory = Path.GetDirectoryName(Info.Location) ?? Paths.PluginPath;
-            string audioDirectory = Path.Combine(pluginDirectory, "Audio");
-            string[] fileNames = { "pepe.wav", "shneine.wav", "fa.wav", "ehali_pepe.wav" };
-            AudioClip[] loaded = new AudioClip[fileNames.Length];
-
-            for (int clipIndex = 0; clipIndex < fileNames.Length; clipIndex++)
-            {
-                string fileName = fileNames[clipIndex];
-                string filePath = Path.Combine(audioDirectory, fileName);
-                if (!File.Exists(filePath))
-                {
-                    if (clipIndex < 3)
-                        Logger.LogWarning($"Voice clip is missing: {filePath}");
-                    else
-                        Logger.LogInfo("Optional special Pepe tongue-twister audio is not installed yet (ehali_pepe.wav).");
-                    continue;
-                }
-
-                string fileUri;
-                try
-                {
-                    fileUri = new Uri(filePath).AbsoluteUri;
-                }
-                catch (UriFormatException exception)
-                {
-                    Logger.LogWarning($"Could not create a file URI for '{fileName}': {exception.Message}");
-                    continue;
-                }
-
-                using (UnityWebRequest request = UnityWebRequestMultimedia.GetAudioClip(fileUri, AudioType.WAV))
-                {
-                    yield return request.SendWebRequest();
-                    if (request.result != UnityWebRequest.Result.Success)
-                    {
-                        Logger.LogWarning($"Could not load '{fileName}': {request.error}");
-                        continue;
-                    }
-
-                    AudioClip clip = DownloadHandlerAudioClip.GetContent(request);
-                    if (clip == null)
-                    {
-                        Logger.LogWarning($"Audio loader returned an empty clip for '{fileName}'.");
-                        continue;
-                    }
-
-                    clip.name = Path.GetFileNameWithoutExtension(fileName);
-                    loaded[clipIndex] = clip;
-                    Logger.LogInfo($"Loaded voice clip: {fileName}");
-                }
-            }
-
-            VoiceClips = loaded;
-            int loadedCount = 0;
-            foreach (AudioClip clip in VoiceClips)
-                if (clip != null) loadedCount++;
-
-            if (loadedCount == 0)
-                Logger.LogWarning("No voice clips were loaded. Ganvest will be silent until WAV files are installed.");
-            else
-                Logger.LogInfo($"Loaded {loadedCount}/{fileNames.Length} Ganvest voice clips.");
-        }
-
         private void OnDestroy()
         {
-            PepePrefab = null;
-            if (_assetBundle != null)
+            if (ReferenceEquals(_activeInstance, this))
             {
-                _assetBundle.Unload(false);
-                _assetBundle = null;
+                _activeInstance = null;
+                Logger.LogInfo($"Ganvest plugin component {GetInstanceID()} was destroyed; the isolated persistent runtime host retains the AssetBundle and audio references.");
             }
         }
     }

@@ -8,7 +8,7 @@
     <RootNamespace>GanvestCompany</RootNamespace>
     <AssemblyName>GanvestCompany</AssemblyName>
     <Product>Ganvest Company</Product>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>embedded</DebugType>
     <GameDir Condition="'$(GameDir)' == '' and '$(LETHAL_COMPANY_DIR)' != ''">$(LETHAL_COMPANY_DIR)</GameDir>
@@ -22,7 +22,8 @@
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
     <PackageReference Include="BepInEx.Core" Version="5.*" />
-    <PackageReference Include="UnityEngine.Modules" Version="2022.3.9" IncludeAssets="compile" />
+    <!-- The CI game-library package requires UnityEngine.Modules >= 2022.3.62. -->
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.62" IncludeAssets="compile" />
     <PackageReference Include="Evaisa.LethalLib" Version="0.*" />
   </ItemGroup>
 
@@ -32,7 +33,8 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(CI)' == 'true'">
-    <PackageReference Include="LethalCompany.GameLibs.Steam" Version="*-*" Publicize="true" PrivateAssets="all" />
+    <!-- Pin the exact CI reference package resolved and tested by the repository workflow. -->
+    <PackageReference Include="LethalCompany.GameLibs.Steam" Version="81.0.5-ngd.0" Publicize="true" PrivateAssets="all" />
   </ItemGroup>
 
   <Target Name="ValidateLethalCompanyPaths" BeforeTargets="ResolveReferences" Condition="'$(CI)' != 'true'">
@@ -44,7 +46,9 @@
 
   <!-- The game AssetBundle editor is Unity 2022.3.9f1. NetcodePatcher's -uv is its
        internal ILPP target (2022.3.62), so these are deliberately different. -->
-  <Target Name="NetcodePatch" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release'">
+  <!-- CI uses NuGet game reference assemblies and validates compilation only. The patcher
+       must run locally against the installed game libraries during an actual release build. -->
+  <Target Name="NetcodePatch" AfterTargets="PostBuildEvent" Condition="'$(Configuration)' == 'Release' and '$(CI)' != 'true'">
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="dotnet netcode-patch -uv 2022.3.62 -nv 1.12.2 -tv 1.0.0 &quot;$(TargetPath)&quot; @(ReferencePathWithRefAssemblies-&gt;'&quot;%(Identity)&quot;', ' ')" />
   </Target>
 

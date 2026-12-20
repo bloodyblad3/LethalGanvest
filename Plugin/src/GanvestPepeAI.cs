@@ -13,7 +13,6 @@ namespace GanvestCompany
     public sealed class GanvestPepeAI : NetworkBehaviour, IHittable
     {
         private const int MaxHealth = 3;
-        private const int AttackDamage = 8;
         private const float AttackCooldown = 2f;
         private const float AttackRange = 1.65f;
         private const float MoveSpeed = 4.5f;
@@ -23,6 +22,7 @@ namespace GanvestCompany
         private static int _reservedCount;
 
         private NavMeshAgent? _agent;
+        private AudioSource? _audioSource;
         private Transform? _visualRoot;
         private Vector3 _visualBasePosition;
         private float _expiresAt;
@@ -62,6 +62,11 @@ namespace GanvestCompany
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            _audioSource = GetComponent<AudioSource>();
+            if (_audioSource == null)
+                _audioSource = gameObject.AddComponent<AudioSource>();
+            ConfigureAudioSource();
+
             _visualRoot = transform.Find("VisualRoot");
             if (_visualRoot != null)
             {
@@ -73,6 +78,11 @@ namespace GanvestCompany
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+
+            // OnNetworkSpawn runs on every peer, so the spawn squeak is local
+            // on every client without sending duplicate audio RPCs.
+            PlayPepeSound(PepeAudio.SpawnClip, 0.9f);
+
             if (!IsServer)
                 return;
 
@@ -143,7 +153,11 @@ namespace GanvestCompany
                 if (distance <= AttackRange && Time.time >= _nextAttackAt && HasClearAttackPath(_target))
                 {
                     _nextAttackAt = Time.time + AttackCooldown;
-                    _target.DamagePlayer(AttackDamage);
+                    int attackDamage = Mathf.Clamp(
+                        GanvestPlugin.PepeAttackDamage != null ? GanvestPlugin.PepeAttackDamage.Value : 12,
+                        1,
+                        50);
+                    _target.DamagePlayer(attackDamage);
                     AttackFeedbackClientRpc();
                     GanvestLog.Info("Pepe bit a player.");
                 }
@@ -277,6 +291,7 @@ namespace GanvestCompany
         [ClientRpc]
         private void HitFeedbackClientRpc()
         {
+            PlayPepeSound(PepeAudio.HitClip, 0.85f);
             if (_visualRoot != null)
             {
                 _visualRoot.localScale = _visualBaseScale * 0.90f;
@@ -287,11 +302,56 @@ namespace GanvestCompany
         [ClientRpc]
         private void AttackFeedbackClientRpc()
         {
+            PlayPepeSound(PepeAudio.BiteClip, 1f);
             if (_visualRoot != null)
             {
                 _visualRoot.localScale = _visualBaseScale * 1.08f;
                 _restoreScaleAt = Time.time + 0.12f;
             }
+        }
+
+        private void ConfigureAudioSource()
+        {
+            if (_audioSource == null)
+                return;
+
+            _audioSource.enabled = true;
+            _audioSource.playOnAwake = false;
+            _audioSource.loop = false;
+            _audioSource.mute = false;
+            _audioSource.volume = 1f;
+            _audioSource.pitch = 1f;
+            _audioSource.priority = 64;
+            _audioSource.dopplerLevel = 0f;
+            _audioSource.spatialBlend = 1f;
+            _audioSource.rolloffMode = AudioRolloffMode.Linear;
+            _audioSource.minDistance = 2f;
+            _audioSource.maxDistance = 36f;
+            _audioSource.spread = 20f;
+        }
+
+        private void PlayPepeSound(AudioClip clip, float volumeScale)
+        {
+            if (clip == null)
+                return;
+
+            // Reacquire the emitter if another component removed it after Awake.
+            if (_audioSource == null)
+            {
+                _audioSource = GetComponent<AudioSource>();
+                if (_audioSource == null)
+                    _audioSource = gameObject.AddComponent<AudioSource>();
+                ConfigureAudioSource();
+            }
+
+            if (_audioSource == null)
+                return;
+
+            float configuredVolume = GanvestPlugin.PepeSoundVolume != null
+                ? Mathf.Clamp01(GanvestPlugin.PepeSoundVolume.Value)
+                : 0.75f;
+
+            _audioSource.PlayOneShot(clip, configuredVolume * Mathf.Clamp01(volumeScale));
         }
 
         private void Despawn()

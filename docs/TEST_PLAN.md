@@ -13,7 +13,7 @@ python tools/validate_audio.py --strict
 ```
 
 - `validate_project.py` checks project XML/tool manifest, source structure, AI/animation contracts, GLB dimensions/parts, OBJ/MTL link, Unity bundle naming, and Python syntax.
-- `validate_audio.py` checks the three expected WAV files for PCM 16-bit, 44.1 kHz, non-empty audio and short duration. Missing clips are expected until the user supplies recordings; `--strict` is intended for final packaging.
+- `validate_audio.py` checks the six expected WAV files for PCM 16-bit, 44.1 kHz, non-empty audio and short duration. Missing clips are expected until the user supplies recordings; `--strict` is required for final packaging.
 - A successful offline check does not establish that the C# plugin compiles or that the enemy works in-game.
 
 ## Local build checks
@@ -71,3 +71,29 @@ Do not call the mod complete or publish a release until the actual DLL builds, t
 - [ ] Escape whisper plays only for the escaped player.
 - [ ] The global three-Pepe cap is respected across multiple Ganvest instances.
 - [ ] No RPC, prefab-registration, or missing-asset errors appear in `LogOutput.log`.
+
+
+## 0.4.0 release checks
+
+- [ ] Install from the Thunderstore ZIP in a clean Thunderstore Mod Manager profile; LethalConfig is installed as a dependency.
+- [ ] Open LethalConfig in-game and confirm Ganvest settings are visible and editable.
+- [ ] Change SpecialSummonChancePercent, StunDuration, LegBreakChancePercent, PepeAttackDamage and PepeSoundVolume in-game; confirm changes affect the next eligible action without restarting.
+- [ ] Confirm the first launch changes only `[Chainloader] HideManagerGameObject=false` to `true`, creates `BepInEx.cfg.ganvest-backup`, and logs that a restart is required.
+- [ ] Relaunch and verify the Chainloader setting is `true` and Ganvest remains active after scene changes.
+- [ ] Verify the scan node displays `Ganvest`.
+- [ ] Hit Ganvest with a shovel: the first three hits must leave it alive; the fourth must kill it.
+- [ ] Verify fa, pepe, sheine and watafa callouts; verify the tongue twister on a special triple summon; verify koko-shneine-pepe.wav plays from start to finish as one intact ambient line without being split.
+- [ ] Test two players: all clients see/hear the same Ganvest and Pepe, and the four-hit counter is authoritative.
+
+### 0.4.0 combat/audio balance checks
+
+- [ ] Trigger repeated summon attempts with zero, one and two free Pepe slots; the special-summon track can roll in all three cases and the spawned count never exceeds free slots.
+- [ ] Confirm the server log records special-summon chance, random roll, free slots and selected count.
+- [ ] Confirm the default special summon chance is 50%, while 0% disables it and 100% guarantees it whenever a slot is free.
+- [ ] Confirm stun lasts 1.6 seconds by default and respects the in-game range of 0.3-4 seconds.
+- [ ] Confirm a 10% default leg-break roll applies the game's limp state to the target on host and all clients; it lasts until death/revive or return to orbit and does not deal extra health damage.
+- [ ] Confirm Pepe deal 12 damage by default and the damage value is read from the live config on every bite.
+- [ ] Confirm Pepe spawn, bite and shovel-hit sounds are spatial and audible to all connected players.
+- [ ] Test at least two clients: only one bite damage event is applied per attack and sounds/injuries are not duplicated.
+
+- [ ] Despawn and recreate Ganvest multiple times on the same map; confirm each instance gets an independent random stream and special-summon rolls do not repeat deterministically.
