@@ -169,6 +169,28 @@ for token in (
         errors.append(f"Ganvest AI is missing expected animation/network contract: {token}")
 if ai.count("PlayAnimationClientRpc(") != 1:
     errors.append("Internal animation transitions must use SetAnimationState; keep only the public compatibility RPC declaration")
+
+# The rare-scare scheduler must remain a presentation-only side path. It must not
+# mutate Ganvest's existing target, behaviour state, NavMesh path, or Animator.
+scheduler_start = ai.find("private void TickJumpscareScheduler()")
+selector_start = ai.find("private PlayerControllerB? SelectNearbyJumpscareTarget()", scheduler_start + 1)
+if scheduler_start < 0 or selector_start < 0:
+    errors.append("Server-side jumpscare scheduler or target-selection method is missing")
+else:
+    scheduler_source = ai[scheduler_start:selector_start]
+    for forbidden in (
+        "SetAnimationState(",
+        "ApplyAnimationTrigger(",
+        "SwitchToBehaviourClientRpc(",
+        "SetDestinationToPosition(",
+        "currentBehaviourStateIndex",
+        "_isObserving",
+        "_isSummoning",
+        "agent.",
+        "targetPlayer =",
+    ):
+        if forbidden in scheduler_source:
+            errors.append(f"Jumpscare scheduler must not alter normal AI/Animator behavior: {forbidden}")
 if "SetTrigger(\"" in ai or "ResetTrigger(\"" in ai:
     errors.append("Animator triggers must use cached hashes, not string overloads")
 if "DamagePlayer(" in strip_csharp_literals(ai):
