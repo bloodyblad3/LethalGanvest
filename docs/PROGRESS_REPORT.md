@@ -91,5 +91,5 @@ The project is still a development prototype and is not an installable release. 
 - Ganvest health is now exactly four shovel contacts; Pepe minions retain their own three-hit health.
 - The Ganvest ScanNode header is `Ganvest`.
 - The plugin checks `BepInEx.cfg` at startup and safely enables `[Chainloader] HideManagerGameObject` only when it is false. This is persisted for the next game launch.
-- The six WAV slots are integrated: four event callouts, the special-summon tongue twister, and silence-split ambient phrase bank.
+- The six WAV slots are integrated: four event callouts, the special-summon tongue twister, and one complete ambient voice recording played intact.
 - A Thunderstore manifest and ZIP packaging script are included. The six user-owned WAV binaries, local patched DLL and Unity AssetBundle are still required before the package can be generated and published.
