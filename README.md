@@ -74,7 +74,7 @@ Existing BepInEx config values are preserved when defaults change. Existing prof
 
 ### Optional rare jumpscare
 
-The jumpscare is **off by default**. To use it, the host enables `Jumpscare/Enabled` so Ganvest can schedule events; each client can also leave that setting disabled locally to opt out of the screen effect, or tune their own volume and delay. Each active Ganvest checks every 45–60 seconds. When a living player is within 10 metres, a 10% roll can send a scare to that one player. A shared 90-second per-player cooldown prevents another Ganvest from immediately targeting the same player.
+The jumpscare is **off by default**. To use it, the host enables `Jumpscare/Enabled` so Ganvest can schedule events; each client can also leave that setting disabled locally to opt out of the screen effect, or tune their own volume and delay. Each active Ganvest checks every 25–35 seconds. When a living player is within 10 metres, a 25% roll can send a scare to that one player. A shared 60-second per-player cooldown prevents another Ganvest from immediately targeting the same player.
 
 The effect is a brief dark overlay and a stylized portrait with a short existing Ganvest voice clip. It does not use camera shake, flashing lights, strobing, or input lock. The short voice can still be startling; lower `Jumpscare/Volume` or keep the feature disabled if preferred.
 

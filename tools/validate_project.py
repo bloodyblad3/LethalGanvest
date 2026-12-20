@@ -259,7 +259,7 @@ for token in (
     'Config.Bind("Jumpscare", "Enabled", false',
     'Config.Bind("Jumpscare", "Volume", 0.35f',
     'Config.Bind("Jumpscare", "Delay", 0.25f',
-    'Config.Bind("Jumpscare", "Cooldown", 90f',
+    'Config.Bind("Jumpscare", "Cooldown", 60f',
     "AcceptableValueRange<float>(0f, 1f)",
     "AcceptableValueRange<float>(0f, 2f)",
     "AcceptableValueRange<float>(30f, 300f)",
@@ -270,10 +270,10 @@ for token in (
 # Server scheduling uses its own timer/RNG, an eligible nearby player, a shared
 # cooldown and a client-targeted RPC. The normal AI RNG and state remain separate.
 for token in (
-    "private const float JumpscareCheckMinInterval = 45f;",
-    "private const float JumpscareCheckMaxInterval = 60f;",
+    "private const float JumpscareCheckMinInterval = 25f;",
+    "private const float JumpscareCheckMaxInterval = 35f;",
     "private const float JumpscareRange = 10f;",
-    "private const double JumpscareChance = 0.10;",
+    "private const double JumpscareChance = 0.25;",
     "private static readonly Dictionary<ulong, float> JumpscareCooldowns",
     "private System.Random _jumpscareRandom",
     "_nextJumpscareCheckAt = Time.time + NextJumpscareCheckInterval();",

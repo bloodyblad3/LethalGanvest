@@ -68,10 +68,10 @@ namespace GanvestCompany
         private const int NormalSummonCount = 2;
         private const int SpecialSummonCount = 3;
         private const float StunRange = 2.35f;
-        private const float JumpscareCheckMinInterval = 45f;
-        private const float JumpscareCheckMaxInterval = 60f;
+        private const float JumpscareCheckMinInterval = 25f;
+        private const float JumpscareCheckMaxInterval = 35f;
         private const float JumpscareRange = 10f;
-        private const double JumpscareChance = 0.10;
+        private const double JumpscareChance = 0.25;
 
         private const int VoiceFa = 0;
         private const int VoicePepe = 1;

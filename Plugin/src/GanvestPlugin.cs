@@ -107,7 +107,7 @@ namespace GanvestCompany
             JumpscareDelay = Config.Bind("Jumpscare", "Delay", 0.25f,
                 new ConfigDescription("Local delay before the screen effect begins, in seconds (0-2).",
                     new AcceptableValueRange<float>(0f, 2f)));
-            JumpscareCooldown = Config.Bind("Jumpscare", "Cooldown", 90f,
+            JumpscareCooldown = Config.Bind("Jumpscare", "Cooldown", 60f,
                 new ConfigDescription("Server-authoritative cooldown per player, in seconds (30-300).",
                     new AcceptableValueRange<float>(30f, 300f)));
 
