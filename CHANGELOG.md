@@ -7,7 +7,7 @@
 - The in-game scanner displays "Ganvest" instead of "Example Enemy".
 - On startup, Ganvest checks BepInEx.cfg. If Chainloader.HideManagerGameObject is false, it backs up the original file and changes only that setting to true. The change takes effect after restarting the game.
 - The canonical observation voice filename is now sheine.wav; shene.wav and shneine.wav remain accepted aliases.
-- All six WAV roles are used: four event callouts, the rare triple-summon tongue twister, and randomly selected phrases split from random_phrases.wav at quiet gaps.
+- All six WAV roles are used: four event callouts, the rare triple-summon tongue twister, and the complete koko-shneine-pepe.wav ambient line played intact.
 
 ### Added
 - Thunderstore manifest and release packaging script for Thunderstore Mod Manager.
@@ -24,7 +24,7 @@
 - Set Ganvest health to three shovel hits in the previous development build.
 
 ### Added
-- Four event callouts, a special-summon tongue twister, and a random phrase bank segmented at quiet gaps.
+- Four event callouts, a special-summon tongue twister, and one complete ambient voice recording played without segmentation.
 - Validation for the six-file PCM16 WAV bank.
 
 ## 0.3.0 - 2026-12-20 (development patch)
