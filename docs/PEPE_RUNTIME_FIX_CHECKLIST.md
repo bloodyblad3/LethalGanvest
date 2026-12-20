@@ -13,6 +13,7 @@ Do not change Ganvest's intended behaviour, spawn limits, Pepe combat tuning, Un
 - [x] The only normal null assignments to that property in the current source are the invalid-prefab guard and `GanvestPlugin.OnDestroy()`. A successful registration log rules out the invalid-prefab branch for that load.
 - [x] `OnDestroy()` currently clears the shared static reference without checking whether the destroying component owns it. This is a lifecycle hazard and is hardened below.
 - [x] The BepInEx warning “Skipping ... because a newer version exists” means multiple copies with the same plugin GUID were discovered; the loader selects one version and skips the other. A timestamped backup was previously placed under the profile's `BepInEx/plugins` directory, so it must be moved outside the scanned plugin tree before the next in-game check.
+- [x] After fixing NU1605, CI compiled the DLL but its post-build NetcodePatcher invocation failed with generic Windows process error 9020. The patcher is now gated to local Release builds; CI performs restore and compile-only validation using the pinned game reference assemblies.
 - [x] Existing GitHub Actions run fails before compilation with NU1605: `LethalCompany.GameLibs.Steam 81.0.5-ngd.0` requires `UnityEngine.Modules >= 2022.3.62`, while the project pins `2022.3.9`.
 
 ## Implementation checklist
@@ -24,6 +25,7 @@ Do not change Ganvest's intended behaviour, spawn limits, Pepe combat tuning, Un
 - [x] Capture the validated prefab reference once for a spawn group.
 - [x] Align and pin CI compile-time Unity/GameLibs packages to resolve NU1605.
 - [x] Run the existing offline project validator in GitHub Actions and add a regression assertion for lifecycle ownership.
+- [x] Keep NetcodePatcher enabled for local Release builds while skipping its unsupported CI invocation.
 - [ ] Obtain a green GitHub Actions build.
 
 ## Required local verification
