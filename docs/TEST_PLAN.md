@@ -80,5 +80,5 @@ Do not call the mod complete or publish a release until the actual DLL builds, t
 - [ ] Relaunch and verify the Chainloader setting is `true` and Ganvest remains active after scene changes.
 - [ ] Verify the scan node displays `Ganvest`.
 - [ ] Hit Ganvest with a shovel: the first three hits must leave it alive; the fourth must kill it.
-- [ ] Verify fa, pepe, sheine and watafa callouts; verify the tongue twister on a special triple summon; verify random_phrases.wav is split and used for ambient lines.
+- [ ] Verify fa, pepe, sheine and watafa callouts; verify the tongue twister on a special triple summon; verify koko-shneine-pepe.wav plays from start to finish as one intact ambient line without being split.
 - [ ] Test two players: all clients see/hear the same Ganvest and Pepe, and the four-hit counter is authoritative.
