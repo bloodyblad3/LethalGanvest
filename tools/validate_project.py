@@ -20,6 +20,8 @@ try:
         errors.append("Thunderstore manifest is missing BepInExPack dependency")
     if "Evaisa-LethalLib-1.2.0" not in thunderstore_manifest.get("dependencies", []):
         errors.append("Thunderstore manifest is missing LethalLib dependency")
+    if "AinaVT-LethalConfig-1.4.6" not in thunderstore_manifest.get("dependencies", []):
+        errors.append("Thunderstore manifest is missing LethalConfig dependency")
 except Exception as exc:  # noqa: BLE001
     errors.append(f"Invalid Thunderstore manifest: {exc}")
 project = ROOT / "Plugin" / "GanvestCompany.csproj"
@@ -42,6 +44,8 @@ required = [
     ROOT / "Plugin/src/GanvestRuntimeHost.cs",
     ROOT / "Plugin/src/GanvestEnemyAI.cs",
     ROOT / "Plugin/src/GanvestPepeAI.cs",
+    ROOT / "Plugin/src/GanvestLegInjury.cs",
+    ROOT / "Plugin/src/PepeAudio.cs",
     ROOT / "Plugin/src/GanvestLog.cs",
     ROOT / "Audio/README.md",
     ROOT / "docs/UNITY_ASSET_SETUP.md",
@@ -120,6 +124,8 @@ cs_files = [
     ROOT / "Plugin/src/GanvestRuntimeHost.cs",
     ROOT / "Plugin/src/GanvestEnemyAI.cs",
     ROOT / "Plugin/src/GanvestPepeAI.cs",
+    ROOT / "Plugin/src/GanvestLegInjury.cs",
+    ROOT / "Plugin/src/PepeAudio.cs",
     ROOT / "Plugin/src/GanvestLog.cs",
 ]
 for path in cs_files:
@@ -141,6 +147,8 @@ for token in [
     "BeginSummon()",
     "SpawnPepeGroup(",
     "StunPlayerClientRpc(",
+    "ApplyLegBreakClientRpc(",
+    "GanvestLegInjury.Apply(player)",
     "PlayEscapeWhisper(",
     'PlayAnimationClientRpc("Observe")',
     'PlayAnimationClientRpc("Summon")',
@@ -158,7 +166,11 @@ for token in [
     "NetworkBehaviour, IHittable",
     "bool IHittable.Hit(int force, Vector3 hitDirection, PlayerControllerB playerWhoHit, bool playHitSFX, int hitID)",
     "[ServerRpc(RequireOwnership = false)]",
-    "DamagePlayer(AttackDamage)",
+    "DamagePlayer(attackDamage)",
+    "GanvestPlugin.PepeAttackDamage",
+    "PepeAudio.SpawnClip",
+    "PepeAudio.BiteClip",
+    "PepeAudio.HitClip",
     "ApplyHitServerRpc",
     "NetworkObject.Despawn(true)",
     "ActiveOrReservedCount",
@@ -177,6 +189,11 @@ for token in [
     'Config.Bind("Behaviour", "DanceChance"',
     'Config.Bind("Minions", "MaxActivePepe"',
     'Config.Bind("Combat", "StunDuration"',
+    'Config.Bind("Combat", "LegBreakChancePercent", 10',
+    'Config.Bind("Minions", "SpecialSummonChancePercent", 50',
+    'Config.Bind("Minions", "PepeAttackDamage", 12',
+    'Config.Bind("Audio", "PepeSoundVolume", 0.75f',
+    'BepInDependency("ainavt.lc.lethalconfig"',
     'PluginVersion = "0.4.0"',
 ]:
     if token not in plugin:
@@ -307,7 +324,7 @@ if errors:
     sys.exit(1)
 
 print("OK: project XML and tool manifest parsed.")
-print("OK: C# structural checks, non-damaging Ganvest AI, Pepe minion damage/hit hooks, network RPC markers, and configuration contracts passed.")
+print("OK: C# structural checks, non-damaging Ganvest AI, configurable Pepe damage, procedural Pepe SFX, injury RPCs, and configuration contracts passed.")
 print("OK: Blender v13 action syntax/contracts, Animator updater, Unity bundle builder, and version contracts passed.")
 if not notes:
     print("OK: GLB geometry, bounds, OBJ material link, and required assets passed.")
