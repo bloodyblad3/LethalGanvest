@@ -17,13 +17,13 @@ Do not change Ganvest's intended behaviour, spawn limits, Pepe combat tuning, Un
 
 ## Implementation checklist
 
-- [ ] Log the exact DLL path and Unity component instance for each plugin load.
-- [ ] Prevent a second `GanvestPlugin` component from initializing shared static state.
-- [ ] Clear shared static state in `OnDestroy()` only when the destroying component is the active instance.
-- [ ] Make summon-time diagnostics distinguish a lost runtime reference from an AssetBundle lookup failure.
-- [ ] Capture the validated prefab reference once for a spawn group.
-- [ ] Align and pin CI compile-time Unity/GameLibs packages to resolve NU1605.
-- [ ] Run the existing offline project validator in GitHub Actions and add a regression assertion for lifecycle ownership.
+- [x] Log the exact DLL path and Unity component instance for each plugin load.
+- [x] Prevent a second `GanvestPlugin` component from initializing shared static state.
+- [x] Clear shared static state in `OnDestroy()` only when the destroying component is the active instance.
+- [x] Make summon-time diagnostics distinguish a lost runtime reference from an AssetBundle lookup failure.
+- [x] Capture the validated prefab reference once for a spawn group.
+- [x] Align and pin CI compile-time Unity/GameLibs packages to resolve NU1605.
+- [x] Run the existing offline project validator in GitHub Actions and add a regression assertion for lifecycle ownership.
 - [ ] Obtain a green GitHub Actions build.
 
 ## Required local verification
