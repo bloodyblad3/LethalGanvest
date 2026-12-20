@@ -65,13 +65,7 @@ namespace GanvestCompany
             _audioSource = GetComponent<AudioSource>();
             if (_audioSource == null)
                 _audioSource = gameObject.AddComponent<AudioSource>();
-
-            _audioSource.playOnAwake = false;
-            _audioSource.loop = false;
-            _audioSource.spatialBlend = 1f;
-            _audioSource.rolloffMode = AudioRolloffMode.Linear;
-            _audioSource.minDistance = 1.5f;
-            _audioSource.maxDistance = 26f;
+            ConfigureAudioSource();
 
             _visualRoot = transform.Find("VisualRoot");
             if (_visualRoot != null)
@@ -316,15 +310,48 @@ namespace GanvestCompany
             }
         }
 
+        private void ConfigureAudioSource()
+        {
+            if (_audioSource == null)
+                return;
+
+            _audioSource.enabled = true;
+            _audioSource.playOnAwake = false;
+            _audioSource.loop = false;
+            _audioSource.mute = false;
+            _audioSource.volume = 1f;
+            _audioSource.pitch = 1f;
+            _audioSource.priority = 64;
+            _audioSource.dopplerLevel = 0f;
+            _audioSource.spatialBlend = 1f;
+            _audioSource.rolloffMode = AudioRolloffMode.Linear;
+            _audioSource.minDistance = 2f;
+            _audioSource.maxDistance = 36f;
+            _audioSource.spread = 20f;
+        }
+
         private void PlayPepeSound(AudioClip clip, float volumeScale)
         {
-            if (_audioSource == null || clip == null)
+            if (clip == null)
+                return;
+
+            // Reacquire the emitter if another component removed it after Awake.
+            if (_audioSource == null)
+            {
+                _audioSource = GetComponent<AudioSource>();
+                if (_audioSource == null)
+                    _audioSource = gameObject.AddComponent<AudioSource>();
+                ConfigureAudioSource();
+            }
+
+            if (_audioSource == null)
                 return;
 
             float configuredVolume = GanvestPlugin.PepeSoundVolume != null
                 ? Mathf.Clamp01(GanvestPlugin.PepeSoundVolume.Value)
                 : 0.75f;
-            _audioSource.PlayOneShot(clip, configuredVolume * volumeScale);
+
+            _audioSource.PlayOneShot(clip, configuredVolume * Mathf.Clamp01(volumeScale));
         }
 
         private void Despawn()
