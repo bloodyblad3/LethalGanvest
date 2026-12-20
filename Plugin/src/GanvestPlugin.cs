@@ -11,6 +11,7 @@ namespace GanvestCompany
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInDependency(LethalLib.Plugin.ModGUID)]
+    [BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class GanvestPlugin : BaseUnityPlugin
     {
         public const string PluginGuid = "com.ganvestcompany.ganvestcompany";
@@ -32,6 +33,10 @@ namespace GanvestCompany
         internal static ConfigEntry<int> PepeMaxActive { get; private set; } = null!;
         internal static ConfigEntry<float> StunDuration { get; private set; } = null!;
         internal static ConfigEntry<float> StunCooldown { get; private set; } = null!;
+        internal static ConfigEntry<int> LegBreakChancePercent { get; private set; } = null!;
+        internal static ConfigEntry<int> SpecialSummonChancePercent { get; private set; } = null!;
+        internal static ConfigEntry<int> PepeAttackDamage { get; private set; } = null!;
+        internal static ConfigEntry<float> PepeSoundVolume { get; private set; } = null!;
         internal static ConfigEntry<float> VoiceVolume { get; private set; } = null!;
         internal static ManualLogSource LoggerInstance { get; private set; } = null!;
 
@@ -65,12 +70,20 @@ namespace GanvestCompany
                 "Cooldown between Pepe summoning attempts in seconds.");
             PepeMaxActive = Config.Bind("Minions", "MaxActivePepe", 3,
                 "Maximum number of summoned Pepe minions alive at once (1-3).");
-            StunDuration = Config.Bind("Combat", "StunDuration", 0.8f,
-                "Brief movement stun applied by Ganvest; Ganvest deals no direct damage.");
+            StunDuration = Config.Bind("Combat", "StunDuration", 1.6f,
+                "Movement lock duration when Ganvest stuns a player, in seconds (0.3-4.0).");
             StunCooldown = Config.Bind("Combat", "StunCooldown", 12f,
                 "Per-player cooldown between Ganvest stuns in seconds.");
+            LegBreakChancePercent = Config.Bind("Combat", "LegBreakChancePercent", 10,
+                "Chance (0-100%) that a successful Ganvest stun causes a persistent limp until death/revive or return to orbit.");
+            SpecialSummonChancePercent = Config.Bind("Minions", "SpecialSummonChancePercent", 50,
+                "Chance (0-100%) for the tongue-twister summon on each summon attempt when at least one Pepe slot is free.");
+            PepeAttackDamage = Config.Bind("Minions", "PepeAttackDamage", 12,
+                "Damage dealt by each Pepe bite (1-50).");
+            PepeSoundVolume = Config.Bind("Audio", "PepeSoundVolume", 0.75f,
+                "Volume of Pepe's generated spawn, bite and hit sounds (0-1).");
             VoiceVolume = Config.Bind("Audio", "VoiceVolume", 0.95f,
-                "Spatial voice clip volume (0-1).");
+                "Spatial Ganvest voice clip volume (0-1).");
 
             GanvestRuntimeHost.Initialize(Info.Location, Logger);
         }
