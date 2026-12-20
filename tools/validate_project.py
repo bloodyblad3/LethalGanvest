@@ -110,7 +110,7 @@ for relative in required_files:
 icon_path = ROOT / "Thunderstore/icon.png"
 if icon_path.is_file():
     icon_bytes = icon_path.read_bytes()
-    if len(icon_bytes) < 24 or icon_bytes[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+    if len(icon_bytes) < 24 or icon_bytes[:8] != b"\x89PNG\r\n\x1a\n":
         errors.append("Thunderstore/icon.png is not a valid PNG header")
     elif struct.unpack(">II", icon_bytes[16:24]) != (256, 256):
         errors.append("Thunderstore/icon.png must be exactly 256x256 pixels")
@@ -457,12 +457,12 @@ packager = (ROOT / "tools/package-thunderstore.ps1").read_text(encoding="utf-8")
 for token in ("GanvestCompany.dll", "ganvestcompany", "$iconFile", "icon.png", "validate_audio.py", "ThirdPartyNotices", "koko-shneine-pepe.wav"):
     if token not in packager:
         errors.append(f"Thunderstore packager is missing expected release input: {token}")
-for token in ("manifestData.name -notmatch", "manifestData.description.Length -gt 250", "Image]::FromFile($iconFile)", "256x256 pixels", "ImageFormat]::Png", "Compress-Archive"):
+for token in ("manifestData.name -notmatch", "$description.Length -gt 250", "Image]::FromFile($iconFile)", "256x256 pixels", "ImageFormat]::Png", "Compress-Archive"):
     if token not in packager:
         errors.append(f"Thunderstore packager is missing a package validation step: {token}")
 if "$changelog" in packager or "CHANGELOG.md" in packager:
     errors.append("Thunderstore ZIP should not contain the development changelog")
-if "Audio\\$name" not in packager:
+if "Join-Path $audioDir $name" not in packager:
     errors.append("Thunderstore packager must copy all six WAV files into the plugin Audio folder")
 
 # Root README must not link to development-only directories removed from the release repository.
