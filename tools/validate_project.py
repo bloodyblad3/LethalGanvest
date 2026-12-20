@@ -74,6 +74,7 @@ required_files = [
     "tools/validate_audio.py",
     "tools/validate_project.py",
     "UnityProject/ProjectSettings/ProjectVersion.txt",
+    "UnityProject/README.md",
     "UnityProject/Assets/Editor/BuildGanvestBundle.cs",
     "UnityProject/Assets/Editor/SetupGanvestEnemy.cs",
     "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs",
@@ -276,6 +277,11 @@ for trigger in ("KillEnemy", "Stun", "Observe", "Summon", "Talk", "Dance", "Run"
         errors.append(f"Animator controller is missing trigger/state parameter: {trigger}")
 if "m_AnyStateTransitions:" not in animator_controller or "m_Name: Base Layer" not in animator_controller:
     errors.append("Animator controller must retain the expected base layer and Any State transitions")
+
+unity_readme = (ROOT / "UnityProject/README.md").read_text(encoding="utf-8")
+for token in ("2022.3.9f1", "git lfs pull", "Build Windows AssetBundle", "Assets/ModAssets/ExampleEnemy/"):
+    if token not in unity_readme:
+        errors.append(f"Unity project README is missing required setup detail: {token}")
 
 # Unity editor and NetcodePatcher target are deliberately different versions.
 if "2022.3.9f1" not in (ROOT / "UnityProject/ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8"):
