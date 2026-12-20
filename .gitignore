@@ -68,3 +68,26 @@ Desktop.ini
 # Local backup files
 **/*.backup
 **/*.backup.*
+
+# Generated build and editor state (all project subdirectories)
+**/Library/
+**/Temp/
+**/Logs/
+**/obj/
+**/bin/
+**/.vs/
+**/.idea/
+**/UserSettings/
+**/BuildOutput/
+**/Builds/
+**/AssetBundles/
+
+# Backups and temporary editor exports
+**/*.bak
+**/*.old
+**/*~
+**/*.blend1
+**/*.blend2
+**/*.fbx.backup
+**/*.backup
+**/*.backup.*
