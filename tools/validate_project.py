@@ -164,7 +164,7 @@ for token in [
     'Config.Bind("Behaviour", "DanceChance"',
     'Config.Bind("Minions", "MaxActivePepe"',
     'Config.Bind("Combat", "StunDuration"',
-    'PluginVersion = "0.3.1"',
+    'PluginVersion = "0.4.0"',
 ]:
     if token not in plugin:
         errors.append(f"Plugin bootstrap/configuration is missing expected token: {token}")
@@ -214,14 +214,14 @@ else:
         errors.append("Only the persistent runtime host may clear its shared runtime references")
 
 # Ganvest is configured for exactly three shovel contacts, independent of hit force.
-for token in ["enemyHP = 3;", "enemyHP = Mathf.Max(0, enemyHP - 1);", "Ganvest was killed after three hits."]:
+for token in ["_shovelHitsRemaining = 4;", "enemyHP = _shovelHitsRemaining;", "Ganvest was killed after four hits."]:
     if token not in ai:
         errors.append(f"Ganvest three-hit health contract is missing: {token}")
-if "enemyHP -= Mathf.Max(1, force);" in ai:
-    errors.append("Ganvest health must count shovel contacts rather than subtracting arbitrary hit force")
+if "base.HitEnemy(0, playerWhoHit, playHitSFX, hitID);" not in ai:
+    errors.append("Ganvest must suppress base damage before counting one shovel contact per hit")
 ganvest_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
-if "  enemyHP: 3" not in ganvest_prefab:
-    errors.append("Ganvest prefab must serialize enemyHP as 3")
+if "  enemyHP: 4" not in ganvest_prefab:
+    errors.append("Ganvest prefab must serialize enemyHP as 4")
 
 if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai:
     errors.append("Pepe spawn phase must capture the static prefab reference once")
@@ -229,6 +229,16 @@ if "Instantiate(pepePrefab," not in ai:
     errors.append("Pepe spawn phase must instantiate from the captured prefab reference")
 if "Pepe prefab runtime reference is null at summon time" not in ai:
     errors.append("Pepe summon diagnostic must identify a missing runtime reference, not a missing bundle asset")
+
+
+scan_node = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
+if "headerText: Ganvest" not in scan_node:
+    errors.append("Ganvest ScanNode must display 'Ganvest', not the example enemy name")
+
+# Verify the startup config check is conservative and only writes false -> true.
+for token in ["EnsureBepInExManagerHidden()", "HideManagerGameObject", "BepInEx.cfg was left untouched"]:
+    if token not in plugin:
+        errors.append(f"Plugin BepInEx config guard is missing expected behavior: {token}")
 
 # Blender rig generator should include the existing idle gesture and new one-shot actions.
 blender_script = (ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py").read_text(encoding="utf-8")
