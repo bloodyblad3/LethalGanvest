@@ -54,33 +54,47 @@ namespace GanvestCompany
             InitializeNetcodePatcher();
 
             SpawnRarity = Config.Bind("Spawning", "Rarity", 8,
-                "Spawn weight on supported indoor moons. Set to 0 to disable spawning.");
+                new ConfigDescription("Spawn weight on supported indoor moons. Set to 0 to disable spawning.",
+                    new AcceptableValueRange<int>(0, 1000)));
             AggressionChance = Config.Bind("Behaviour", "AggressionChance", 0.68f,
-                "Chance (0-1) to begin hunting when a player is within detection range.");
+                new ConfigDescription("Chance (0-1) to begin hunting when a player is within detection range.",
+                    new AcceptableValueRange<float>(0f, 1f)));
             DanceChance = Config.Bind("Behaviour", "DanceChance", 0.10f,
-                "Chance (0-1) to dance during a wandering check when no player is nearby.");
+                new ConfigDescription("Chance (0-1) to dance during a wandering check when no player is nearby.",
+                    new AcceptableValueRange<float>(0f, 1f)));
             WalkSpeed = Config.Bind("Behaviour", "WalkSpeed", 2.6f,
-                "Movement speed while wandering.");
+                new ConfigDescription("Movement speed while wandering.",
+                    new AcceptableValueRange<float>(0.5f, 10f)));
             RunSpeed = Config.Bind("Behaviour", "RunSpeed", 5.5f,
-                "Movement speed while hunting.");
+                new ConfigDescription("Movement speed while hunting.",
+                    new AcceptableValueRange<float>(0.5f, 15f)));
             PepeSummonCooldown = Config.Bind("Minions", "SummonCooldown", 25f,
-                "Cooldown between Pepe summoning attempts in seconds.");
+                new ConfigDescription("Cooldown between Pepe summoning attempts in seconds.",
+                    new AcceptableValueRange<float>(5f, 180f)));
             PepeMaxActive = Config.Bind("Minions", "MaxActivePepe", 3,
-                "Maximum number of summoned Pepe minions alive at once (1-3).");
+                new ConfigDescription("Maximum number of summoned Pepe minions alive at once (1-3).",
+                    new AcceptableValueRange<int>(1, 3)));
             StunDuration = Config.Bind("Combat", "StunDuration", 1.6f,
-                "Movement lock duration when Ganvest stuns a player, in seconds (0.3-4.0).");
+                new ConfigDescription("Movement lock duration when Ganvest stuns a player, in seconds (0.3-4.0).",
+                    new AcceptableValueRange<float>(0.3f, 4f)));
             StunCooldown = Config.Bind("Combat", "StunCooldown", 12f,
-                "Per-player cooldown between Ganvest stuns in seconds.");
+                new ConfigDescription("Per-player cooldown between Ganvest stuns in seconds.",
+                    new AcceptableValueRange<float>(5f, 120f)));
             LegBreakChancePercent = Config.Bind("Combat", "LegBreakChancePercent", 10,
-                "Chance (0-100%) that a successful Ganvest stun causes a persistent limp until death/revive or return to orbit.");
+                new ConfigDescription("Chance (0-100%) that a successful Ganvest stun causes a persistent limp until death/revive or return to orbit.",
+                    new AcceptableValueRange<int>(0, 100)));
             SpecialSummonChancePercent = Config.Bind("Minions", "SpecialSummonChancePercent", 50,
-                "Chance (0-100%) for the tongue-twister summon on each summon attempt when at least one Pepe slot is free.");
+                new ConfigDescription("Chance (0-100%) for the tongue-twister summon on each summon attempt when at least one Pepe slot is free.",
+                    new AcceptableValueRange<int>(0, 100)));
             PepeAttackDamage = Config.Bind("Minions", "PepeAttackDamage", 12,
-                "Damage dealt by each Pepe bite (1-50).");
+                new ConfigDescription("Damage dealt by each Pepe bite (1-50).",
+                    new AcceptableValueRange<int>(1, 50)));
             PepeSoundVolume = Config.Bind("Audio", "PepeSoundVolume", 0.75f,
-                "Volume of Pepe's generated spawn, bite and hit sounds (0-1).");
+                new ConfigDescription("Volume of Pepe's generated spawn, bite and hit sounds (0-1).",
+                    new AcceptableValueRange<float>(0f, 1f)));
             VoiceVolume = Config.Bind("Audio", "VoiceVolume", 0.95f,
-                "Spatial Ganvest voice clip volume (0-1).");
+                new ConfigDescription("Spatial Ganvest voice clip volume (0-1).",
+                    new AcceptableValueRange<float>(0f, 1f)));
 
             GanvestRuntimeHost.Initialize(Info.Location, Logger);
         }
