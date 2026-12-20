@@ -1,6 +1,6 @@
 # Ganvest Company 0.3.1 — local integration checklist
 
- > **Runtime note:** Version 0.4.0 checks `BepInEx.cfg` during startup. If `[Chainloader] HideManagerGameObject` is `false`, it backs up the original config and changes only that value to `true`. Restart the game once for the setting to take effect.
+> **Runtime note:** Version 0.4.0 checks `BepInEx.cfg` during startup. If `[Chainloader] HideManagerGameObject` is `false`, it backs up the original config and changes only that value to `true`. Restart the game once for the setting to take effect.
 
 This patch changes C# source and adds Unity/Blender editor tools. It does **not** contain a compiled DLL, game-specific AssetBundle, or voice recordings. Build those locally with the exact Lethal Company installation and Unity Editor used by the project.
 
