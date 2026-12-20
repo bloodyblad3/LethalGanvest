@@ -101,13 +101,13 @@ namespace GanvestCompany
                     new AcceptableValueRange<float>(0f, 1f)));
             EnableJumpscare = Config.Bind("Jumpscare", "Enabled", true,
                 "Enable rare local screen scares when Ganvest is nearby. The host controls scheduling; each client can opt out locally.");
-            JumpscareVolume = Config.Bind("Jumpscare", "Volume", 0.35f,
-                new ConfigDescription("Local jumpscare voice volume (0-1).",
+            JumpscareVolume = Config.Bind("Jumpscare", "Volume", 1f,
+                new ConfigDescription("Local jumpscare voice volume (0-1; 1 is maximum).",
                     new AcceptableValueRange<float>(0f, 1f)));
             JumpscareDelay = Config.Bind("Jumpscare", "Delay", 0.25f,
                 new ConfigDescription("Local delay before the screen effect begins, in seconds (0-2).",
                     new AcceptableValueRange<float>(0f, 2f)));
-            JumpscareCooldown = Config.Bind("Jumpscare", "Cooldown", 60f,
+            JumpscareCooldown = Config.Bind("Jumpscare", "Cooldown", 30f,
                 new ConfigDescription("Server-authoritative cooldown per player, in seconds (30-300).",
                     new AcceptableValueRange<float>(30f, 300f)));
 
