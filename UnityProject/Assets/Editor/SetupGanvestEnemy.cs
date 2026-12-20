@@ -29,7 +29,7 @@ namespace GanvestCompany.Editor
         private static readonly string[] ClipNames = { "Idle", "Walk", "Run", "Dance", "Death", "Observe", "Summon", "Talk", "Stun" };
         private static readonly string[] BehaviourNames = { "Wandering", "Hunting", "Dancing" };
 
-        [MenuItem("Ganvest Company/Setup Enemy Prefab + Animator")]
+        [MenuItem("Lethal Ganvest/Setup Enemy Prefab + Animator")]
         public static void Setup()
         {
             try
@@ -47,8 +47,8 @@ namespace GanvestCompany.Editor
 
                 Debug.Log("[Ganvest] Setup completed. Prefab: " + PrefabPath + " | EnemyType: " + EnemyTypePath + " | Animator: " + ControllerPath);
                 EditorUtility.DisplayDialog(
-                    "Ganvest Company",
-                    "Prefab, Animator Controller and EnemyType were created.\n\nNext: inspect the model scale/position and audio children, then use Ganvest Company > Build Windows AssetBundle.",
+                    "Lethal Ganvest",
+                    "Prefab, Animator Controller and EnemyType were created.\n\nNext: inspect the model scale/position and audio children, then use Lethal Ganvest > Build Windows AssetBundle.",
                     "OK");
             }
             catch (Exception exception)

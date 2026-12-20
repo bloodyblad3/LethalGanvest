@@ -13,7 +13,7 @@ namespace GanvestCompany
     public sealed class GanvestPlugin : BaseUnityPlugin
     {
         public const string PluginGuid = "com.ganvestcompany.ganvestcompany";
-        public const string PluginName = "Ganvest Company";
+        public const string PluginName = "Lethal Ganvest";
         public const string PluginVersion = "0.4.0";
 
         private static GanvestPlugin? _activeInstance;

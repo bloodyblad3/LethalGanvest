@@ -1,4 +1,4 @@
-# Ganvest Company
+# Lethal Ganvest
 
 A custom pursuer for Lethal Company. Ganvest watches, hunts, stuns, talks, dances, and summons small Pepe minions.
 
@@ -14,7 +14,7 @@ A custom pursuer for Lethal Company. Ganvest watches, hunts, stuns, talks, dance
 
 ## Installation
 
-Install **Ganvest Company** through Thunderstore Mod Manager for Lethal Company.
+Install **Lethal Ganvest** through Thunderstore Mod Manager for Lethal Company.
 
 Required dependencies are **BepInExPack** and **LethalLib**. **LethalConfig is optional** and only adds an in-game configuration menu; it is not required to run the mod.
 
@@ -22,7 +22,7 @@ For multiplayer, every player should use the same mod version so enemy and Pepe 
 
 ## Configuration
 
-BepInEx settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig users can also edit these settings in its in-game menu.
+BepInEx settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig users can also edit these settings in its in-game menu. The old BepInEx GUID is deliberately retained so an update from the previous Ganvest Company build keeps its existing configuration.
 
 ## Compatibility
 

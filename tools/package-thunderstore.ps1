@@ -33,8 +33,8 @@ python (Join-Path $PSScriptRoot 'validate_audio.py') --strict
 if ($LASTEXITCODE -ne 0) { throw 'Audio validation failed. No package was created.' }
 
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-$staging = Join-Path $OutputDirectory '.GanvestCompany-staging'
-$packageName = "bloodyblad3-GanvestCompany-$Version"
+$staging = Join-Path $OutputDirectory '.LethalGanvest-staging'
+$packageName = "bloodyblad3-LethalGanvest-$Version"
 $zipPath = Join-Path $OutputDirectory "$packageName.zip"
 if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
 if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }

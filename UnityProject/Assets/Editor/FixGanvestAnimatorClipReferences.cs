@@ -19,7 +19,7 @@ public static class FixGanvestAnimatorClipReferences
         "Observe", "Summon", "Talk", "Stun"
     };
 
-    [MenuItem("Ganvest Company/Repair Animator Clip References")]
+    [MenuItem("Lethal Ganvest/Repair Animator Clip References")]
     public static void Repair()
     {
         try

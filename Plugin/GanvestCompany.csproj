@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>GanvestCompany</RootNamespace>
     <AssemblyName>GanvestCompany</AssemblyName>
-    <Product>Ganvest Company</Product>
+    <Product>Lethal Ganvest</Product>
     <Version>0.4.0</Version>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>embedded</DebugType>

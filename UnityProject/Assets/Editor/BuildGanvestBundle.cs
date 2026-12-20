@@ -11,7 +11,7 @@ namespace GanvestCompany.Editor
         private const string PepePrefabPath = "Assets/ModAssets/GanvestCompany/GanvestPepe.prefab";
         private const string BundleName = "ganvestcompany";
 
-        [MenuItem("Ganvest Company/Build Windows AssetBundle")]
+        [MenuItem("Lethal Ganvest/Build Windows AssetBundle")]
         public static void BuildWindowsAssetBundle()
         {
             string[] guids = AssetDatabase.FindAssets("t:EnemyType");
@@ -35,7 +35,7 @@ namespace GanvestCompany.Editor
             GameObject pepePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PepePrefabPath);
             if (pepePrefab == null)
             {
-                Debug.LogError("Could not find GanvestPepe prefab at " + PepePrefabPath + ". Run Ganvest Company > Create or Rebuild Pepe Prefab first.");
+                Debug.LogError("Could not find GanvestPepe prefab at " + PepePrefabPath + ". Run Lethal Ganvest > Create or Rebuild Pepe Prefab first.");
                 return;
             }
             if (pepePrefab.GetComponent<GanvestPepeAI>() == null || pepePrefab.GetComponent<Unity.Netcode.NetworkObject>() == null)

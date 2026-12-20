@@ -1,6 +1,6 @@
-# Ganvest Company
+# Lethal Ganvest
 
-Ganvest Company is a custom enemy mod for **Lethal Company**. Ganvest watches and hunts players, briefly stuns nearby targets, dances, and summons networked Pepe minions.
+Lethal Ganvest is a custom enemy mod for **Lethal Company**. Ganvest watches and hunts players, briefly stuns nearby targets, dances, and summons networked Pepe minions.
 
 ## Features
 
@@ -22,12 +22,12 @@ Required Thunderstore dependencies:
 
 ## Installation
 
-Install Ganvest Company through Thunderstore Mod Manager. For multiplayer, every player should use the same mod version so all peers have the required network prefab registrations. The host's combat configuration is authoritative.
+Install **Lethal Ganvest** through Thunderstore Mod Manager. For multiplayer, every player should use the same mod version so all peers have the required network prefab registrations. The host's combat configuration is authoritative.
 
 The packaged mod files are installed under:
 
 ```text
-BepInEx/plugins/GanvestCompany/
+BepInEx/plugins/GanvestCompany/  # legacy runtime folder retained for upgrade compatibility
 ├── GanvestCompany.dll
 ├── ganvestcompany
 └── Audio/
@@ -39,11 +39,13 @@ BepInEx/plugins/GanvestCompany/
     └── koko-shneine-pepe.wav
 ```
 
+The visible mod name is **Lethal Ganvest**. The internal BepInEx directory and DLL retain their legacy identifiers (`GanvestCompany` / `GanvestCompany.dll`), and the BepInEx GUID/configuration filename are unchanged to preserve existing installations and settings.
+
 Ganvest does not edit the shared `BepInEx/config/BepInEx.cfg` file or change global BepInEx settings.
 
 ## Configuration
 
-The BepInEx configuration file is `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`.
+The BepInEx configuration file remains `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. The legacy plugin GUID is intentionally preserved so existing settings remain available after the rename.
 
 | Setting | Default | Purpose |
 |---|---:|---|
@@ -76,7 +78,7 @@ git lfs pull
 ```
 
 1. Install the .NET SDK, BepInExPack and Lethal Company.
-2. Open `UnityProject/` with **Unity 2022.3.9f1**. Ensure the local game references are set up, then run **Ganvest Company → Build Windows AssetBundle**. The output is `UnityProject/BuildOutput/StandaloneWindows64/ganvestcompany`.
+2. Open `UnityProject/` with **Unity 2022.3.9f1**. Ensure the local game references are set up, then run **Lethal Ganvest → Build Windows AssetBundle**. The output is `UnityProject/BuildOutput/StandaloneWindows64/ganvestcompany`.
 3. From the repository root, build and patch the plugin against the installed game:
 
    ```powershell
@@ -95,4 +97,4 @@ The GitHub Actions workflow performs project-contract checks and a compile-only 
 
 ## License and third-party notices
 
-The repository includes the upstream Unity template license under `UnityProject/LICENSE` and the corresponding notice in `ThirdPartyNotices/`. These notices cover the identified third-party template material; they do not declare a license for the original Ganvest Company mod or its recordings.
+The repository includes the upstream Unity template license under `UnityProject/LICENSE` and the corresponding notice in `ThirdPartyNotices/`. These notices cover the identified third-party template material; they do not declare a license for the original Lethal Ganvest mod or its recordings.

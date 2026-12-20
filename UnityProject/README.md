@@ -1,4 +1,4 @@
-# Ganvest Company — Unity asset project
+# Lethal Ganvest — Unity asset project
 
 This folder is the Unity authoring project used to build the mod's Windows AssetBundle. It is not a separate generic Lethal Company template.
 
@@ -22,7 +22,7 @@ The script copies the required game, BepInEx, HookGenPatcher and LethalLib refer
 
 1. Open this `UnityProject` folder with Unity **2022.3.9f1**.
 2. Resolve any missing local references before building.
-3. In the Unity menu, choose **Ganvest Company → Build Windows AssetBundle**.
+3. In the Unity menu, choose **Lethal Ganvest → Build Windows AssetBundle**.
 4. Confirm that the build completes and creates:
 
    ```text

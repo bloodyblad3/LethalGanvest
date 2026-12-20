@@ -24,7 +24,7 @@ namespace GanvestCompany.Editor
             "Idle", "Walk", "Run", "Dance"
         };
 
-        [MenuItem("Ganvest Company/Update Animator for 0.3.0")]
+        [MenuItem("Lethal Ganvest/Update Animator for 0.3.0")]
         public static void UpdateController()
         {
             string modelPath = FindModelPath();
@@ -107,7 +107,7 @@ namespace GanvestCompany.Editor
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 Debug.Log("GanvestAnimator updated: Observe, Summon, Talk and Stun are wired. Existing Behaviour States are unchanged.");
-                EditorUtility.DisplayDialog("Ganvest Company", "Animator updated for 0.3.0. Now run Build Windows AssetBundle.", "OK");
+                EditorUtility.DisplayDialog("Lethal Ganvest", "Animator updated for 0.3.0. Now run Build Windows AssetBundle.", "OK");
             }
             finally
             {

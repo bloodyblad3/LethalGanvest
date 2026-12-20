@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static source and release-layout checks for Ganvest Company.
+"""Static source and release-layout checks for Lethal Ganvest.
 
 This script intentionally does not claim to build Unity AssetBundles, run
 NetcodePatcher against a local game install, or verify in-game behavior.
@@ -203,6 +203,7 @@ for token in (
     "[BepInDependency(LethalLib.Plugin.ModGUID)]",
     '[BepInDependency("ainavt.lc.lethalconfig", BepInDependency.DependencyFlags.SoftDependency)]',
     "GanvestRuntimeHost.Initialize(Info.Location, Logger)",
+    'public const string PluginName = "Lethal Ganvest";',
     "InitializeNetcodePatcher();",
     'PluginVersion = "0.4.0"',
 ):
@@ -230,7 +231,7 @@ if "TargetInvocationException" not in plugin:
 
 runtime_host = sources.get("GanvestRuntimeHost.cs", "")
 for token in (
-    'new GameObject("GanvestCompany_IsolatedRuntime")',
+    'new GameObject("LethalGanvest_IsolatedRuntime")',
     "runtimeObject.hideFlags = HideFlags.HideAndDontSave",
     "DontDestroyOnLoad(runtimeObject)",
     "NetworkPrefabs.RegisterNetworkPrefab",
@@ -264,7 +265,7 @@ if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai or "Instantiat
     errors.append("Pepe spawn must use the registered static runtime prefab reference")
 
 bundle_builder = (ROOT / "UnityProject/Assets/Editor/BuildGanvestBundle.cs").read_text(encoding="utf-8")
-for token in ("GanvestEnemyType", "GanvestPepe", "GanvestPepeAI", '"ganvestcompany"', "BuildTarget.StandaloneWindows64", "BuildPipeline.BuildAssetBundles"):
+for token in ("GanvestEnemyType", "GanvestPepe", "GanvestPepeAI", '"ganvestcompany"', "BuildTarget.StandaloneWindows64", "BuildPipeline.BuildAssetBundles", 'MenuItem("Lethal Ganvest/Build Windows AssetBundle")'):
     if token not in bundle_builder:
         errors.append(f"Unity bundle builder is missing expected feature: {token}")
 
@@ -287,6 +288,26 @@ unity_readme = (ROOT / "UnityProject/README.md").read_text(encoding="utf-8")
 for token in ("2022.3.9f1", "git lfs pull", "Build Windows AssetBundle", "Assets/ModAssets/ExampleEnemy/"):
     if token not in unity_readme:
         errors.append(f"Unity project README is missing required setup detail: {token}")
+
+# Project branding is separate from the retained BepInEx / assembly identifiers.
+if manifest.get("name") != "LethalGanvest":
+    errors.append("Thunderstore package identifier must be LethalGanvest")
+if "<Product>Lethal Ganvest</Product>" not in csproj_text:
+    errors.append("Plugin project Product metadata must identify Lethal Ganvest")
+project_settings = (ROOT / "UnityProject/ProjectSettings/ProjectSettings.asset").read_text(encoding="utf-8")
+for token in ("productName: Lethal Ganvest", "projectName: Lethal Ganvest"):
+    if token not in project_settings:
+        errors.append(f"Unity project branding is missing: {token}")
+for path in (
+    "UnityProject/Assets/Editor/BuildGanvestBundle.cs",
+    "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs",
+    "UnityProject/Assets/Editor/SetupGanvestEnemy.cs",
+    "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs",
+    "UnityProject/Assets/Editor/FixGanvestAnimatorClipReferences.cs",
+):
+    source = (ROOT / path).read_text(encoding="utf-8")
+    if 'MenuItem("Lethal Ganvest/' not in source:
+        errors.append(f"Unity Editor command is not branded Lethal Ganvest: {path}")
 
 # Unity editor and NetcodePatcher target are deliberately different versions.
 if "2022.3.9f1" not in (ROOT / "UnityProject/ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8"):
@@ -317,7 +338,7 @@ for stale_reference in ("docs/", "Art/", "References/"):
 
 # The local release license is not inferred from the upstream template license.
 if not (ROOT / "LICENSE").is_file():
-    notes.append("No root LICENSE exists; project owner must choose and confirm a license for original Ganvest Company material")
+    notes.append("No root LICENSE exists; project owner must choose and confirm a license for original Lethal Ganvest material")
 
 if errors:
     print("FAILED")
