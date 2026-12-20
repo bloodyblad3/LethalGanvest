@@ -26,7 +26,7 @@ namespace GanvestCompany
         {
             new[] { "fa.wav" },
             new[] { "pepe.wav" },
-            new[] { "shene.wav", "shneine.wav" },
+            new[] { "sheine.wav", "shene.wav", "shneine.wav" },
             new[] { "watafa.wav" },
             new[] { "tongue_twister.wav", "ehali_pepe.wav" }
         };
