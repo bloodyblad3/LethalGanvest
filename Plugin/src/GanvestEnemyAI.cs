@@ -691,13 +691,9 @@ namespace GanvestCompany
         }
 
         [ClientRpc]
-        private void PlayRandomPhraseClientRpc(int phraseIndex)
+        private void PlayAmbientVoiceClientRpc()
         {
-            AudioClip[] clips = GanvestPlugin.RandomPhraseClips;
-            if (clips == null || phraseIndex < 0 || phraseIndex >= clips.Length)
-                return;
-
-            PlayVoiceClip(clips[phraseIndex]);
+            PlayVoiceClip(GanvestPlugin.AmbientVoiceClip);
         }
 
         private void PlayVoiceClip(AudioClip? clip)
@@ -742,21 +738,19 @@ namespace GanvestCompany
         private void PlayScheduledVoice()
         {
             AudioClip[] clips = GanvestPlugin.VoiceClips;
-            AudioClip[] phraseClips = GanvestPlugin.RandomPhraseClips;
+            AudioClip? ambientVoice = GanvestPlugin.AmbientVoiceClip;
 
             if (_voiceSource != null && _voiceSource.isPlaying)
                 return;
 
-            bool useRandomPhrase = phraseClips != null && phraseClips.Length > 0 &&
+            bool useAmbientVoice = ambientVoice != null &&
                 _random.NextDouble() < (currentBehaviourStateIndex == (int)Mood.Hunting ? 0.62 : 0.45);
 
-            if (useRandomPhrase)
+            if (useAmbientVoice)
             {
-                int phraseIndex = _random.Next(phraseClips.Length);
-                AudioClip phrase = phraseClips[phraseIndex];
                 PlayAnimationClientRpc("Talk");
-                _talkAnimationEndsAt = Time.time + Mathf.Clamp(phrase.length, 0.65f, 4.5f);
-                PlayRandomPhraseClientRpc(phraseIndex);
+                _talkAnimationEndsAt = Time.time + Mathf.Max(0.65f, ambientVoice!.length);
+                PlayAmbientVoiceClientRpc();
                 return;
             }
 
