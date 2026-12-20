@@ -29,6 +29,7 @@ except Exception as exc:  # noqa: BLE001
 
 required = [
     ROOT / "Plugin/src/GanvestPlugin.cs",
+    ROOT / "Plugin/src/GanvestRuntimeHost.cs",
     ROOT / "Plugin/src/GanvestEnemyAI.cs",
     ROOT / "Plugin/src/GanvestPepeAI.cs",
     ROOT / "Plugin/src/GanvestLog.cs",
@@ -46,6 +47,7 @@ required = [
     ROOT / "Art/Blender/Ganvest_Cursed_Preview.png",
     ROOT / "UnityProject/Assets/Editor/BuildGanvestBundle.cs",
     ROOT / "UnityProject/Assets/Editor/CreateGanvestPepePrefab.cs",
+    ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab",
     ROOT / "UnityProject/Assets/Editor/UpdateGanvestAnimator.cs",
     ROOT / "Art/Blender/create_ganvest_cursed_v13_behavior.py",
 ]
@@ -102,6 +104,7 @@ def strip_csharp_literals(source: str) -> str:
 
 cs_files = [
     ROOT / "Plugin/src/GanvestPlugin.cs",
+    ROOT / "Plugin/src/GanvestRuntimeHost.cs",
     ROOT / "Plugin/src/GanvestEnemyAI.cs",
     ROOT / "Plugin/src/GanvestPepeAI.cs",
     ROOT / "Plugin/src/GanvestLog.cs",
@@ -156,38 +159,69 @@ for token in [
 
 plugin = (ROOT / "Plugin/src/GanvestPlugin.cs").read_text(encoding="utf-8")
 for token in [
-    "NetworkPrefabs.RegisterNetworkPrefab",
-    "Enemies.RegisterEnemy",
-    "UnityWebRequestMultimedia.GetAudioClip",
+    "GanvestRuntimeHost.Initialize(Info.Location, Logger)",
     'Config.Bind("Behaviour", "AggressionChance"',
     'Config.Bind("Behaviour", "DanceChance"',
     'Config.Bind("Minions", "MaxActivePepe"',
     'Config.Bind("Combat", "StunDuration"',
-    '"ehali_pepe.wav"',
+    'PluginVersion = "0.3.1"',
 ]:
     if token not in plugin:
-        errors.append(f"Plugin registration/config/audio loader is missing expected token: {token}")
+        errors.append(f"Plugin bootstrap/configuration is missing expected token: {token}")
 
-# Pepe's shared prefab reference must only be cleared by its owning plugin instance.
+runtime_host = (ROOT / "Plugin/src/GanvestRuntimeHost.cs").read_text(encoding="utf-8")
+for token in [
+    "new GameObject(\"GanvestCompany_IsolatedRuntime\")",
+    "runtimeObject.hideFlags = HideFlags.HideAndDontSave",
+    "DontDestroyOnLoad(runtimeObject)",
+    "NetworkPrefabs.RegisterNetworkPrefab",
+    "Enemies.RegisterEnemy",
+    "LoadVoiceClips()",
+    "ReadPcm16Wave",
+    "CreatePhraseSegments",
+    '"random_phrases.wav"',
+]:
+    if token not in runtime_host:
+        errors.append(f"Persistent runtime host is missing expected feature: {token}")
+
+# The BaseUnityPlugin component may be destroyed by game cleanup, but its private
+# persistent host owns the AssetBundle, prefab and clips and must outlive it.
 for token in [
     "private static GanvestPlugin? _activeInstance;",
     "Duplicate {PluginName} component detected",
-    "from '{Info.Location}'",
     "if (ReferenceEquals(_activeInstance, this))",
+    "isolated persistent runtime host retains the AssetBundle",
 ]:
     if token not in plugin:
-        errors.append(f"Plugin lifecycle guard is missing expected token: {token}")
+        errors.append(f"Plugin lifecycle protection is missing expected token: {token}")
 
 on_destroy_start = plugin.find("private void OnDestroy()")
 if on_destroy_start < 0:
     errors.append("GanvestPlugin.OnDestroy() is missing")
 else:
     on_destroy_source = plugin[on_destroy_start:]
-    owner_guard = on_destroy_source.find("if (ReferenceEquals(_activeInstance, this))")
-    shared_clear = on_destroy_source.find("PepePrefab = null;")
-    bundle_cleanup = on_destroy_source.find("if (_assetBundle != null)")
-    if owner_guard < 0 or not (owner_guard < shared_clear < bundle_cleanup):
-        errors.append("PepePrefab must be cleared only inside the active-instance OnDestroy guard")
+    if "PepePrefab = null;" in on_destroy_source or "VoiceClips = Array.Empty" in on_destroy_source or "AssetBundle.Unload" in on_destroy_source:
+        errors.append("GanvestPlugin.OnDestroy() must not clear resources owned by the isolated runtime host")
+
+host_destroy_start = runtime_host.find("private void OnDestroy()")
+if host_destroy_start < 0:
+    errors.append("GanvestRuntimeHost.OnDestroy() is missing")
+else:
+    host_destroy_source = runtime_host[host_destroy_start:]
+    owner_guard = host_destroy_source.find("if (!ReferenceEquals(Instance, this))")
+    shared_clear = host_destroy_source.find("GanvestPlugin.PepePrefab = null;")
+    if owner_guard < 0 or shared_clear < owner_guard:
+        errors.append("Only the persistent runtime host may clear its shared runtime references")
+
+# Ganvest is configured for exactly three shovel contacts, independent of hit force.
+for token in ["enemyHP = 3;", "enemyHP = Mathf.Max(0, enemyHP - 1);", "Ganvest was killed after three hits."]:
+    if token not in ai:
+        errors.append(f"Ganvest three-hit health contract is missing: {token}")
+if "enemyHP -= Mathf.Max(1, force);" in ai:
+    errors.append("Ganvest health must count shovel contacts rather than subtracting arbitrary hit force")
+ganvest_prefab = (ROOT / "UnityProject/Assets/ModAssets/GanvestCompany/GanvestEnemyObj.prefab").read_text(encoding="utf-8")
+if "  enemyHP: 3" not in ganvest_prefab:
+    errors.append("Ganvest prefab must serialize enemyHP as 3")
 
 if "GameObject? pepePrefab = GanvestPlugin.PepePrefab;" not in ai:
     errors.append("Pepe spawn phase must capture the static prefab reference once")
