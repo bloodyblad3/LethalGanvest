@@ -191,7 +191,8 @@ for token in [
     "Enemies.RegisterEnemy",
     "LoadVoiceClips()",
     "ReadPcm16Wave",
-    "CreatePhraseSegments",
+    'CreateAudioClip("Ganvest_AmbientVoice", wave, 0, wave.FrameCount)',
+    "AmbientVoiceClip",
     '"random_phrases.wav"',
 ]:
     if token not in runtime_host:
