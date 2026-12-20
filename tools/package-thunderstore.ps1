@@ -10,12 +10,13 @@ $releaseDll = Join-Path $root 'Plugin\bin\Release\netstandard2.1\GanvestCompany.
 $bundle = Join-Path $root 'UnityProject\BuildOutput\StandaloneWindows64\ganvestcompany'
 $audioDir = Join-Path $root 'Audio'
 $manifest = Join-Path $root 'Thunderstore\manifest.json'
-$readme = Join-Path $root 'README.md'
+$readme = Join-Path $root 'Thunderstore\README.md'
+$changelog = Join-Path $root 'CHANGELOG.md'
 $iconSource = Join-Path $root 'Art\Blender\Ganvest_Cursed_Preview.png'
 $requiredAudio = @('fa.wav', 'pepe.wav', 'sheine.wav', 'watafa.wav', 'tongue_twister.wav', 'random_phrases.wav')
 
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $root 'dist' }
-foreach ($path in @($releaseDll, $bundle, $manifest, $readme, $iconSource)) {
+foreach ($path in @($releaseDll, $bundle, $manifest, $readme, $changelog, $iconSource)) {
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required release file is missing: $path" }
 }
 foreach ($name in $requiredAudio) {
@@ -41,6 +42,7 @@ $audioStage = Join-Path $pluginStage 'Audio'
 New-Item -ItemType Directory -Path $audioStage -Force | Out-Null
 Copy-Item -LiteralPath $manifest -Destination (Join-Path $staging 'manifest.json')
 Copy-Item -LiteralPath $readme -Destination (Join-Path $staging 'README.md')
+Copy-Item -LiteralPath $changelog -Destination (Join-Path $staging 'CHANGELOG.md')
 Copy-Item -LiteralPath $releaseDll -Destination $pluginStage
 Copy-Item -LiteralPath $bundle -Destination $pluginStage
 foreach ($name in $requiredAudio) { Copy-Item -LiteralPath (Join-Path $audioDir $name) -Destination $audioStage }
@@ -52,12 +54,12 @@ try {
     $side = [Math]::Min($sourceImage.Width, $sourceImage.Height)
     $left = [int](($sourceImage.Width - $side) / 2)
     $top = [int](($sourceImage.Height - $side) / 2)
-    $bitmap = New-Object System.Drawing.Bitmap(256, 256)
+    $bitmap = [System.Drawing.Bitmap]::new(256, 256)
     try {
         $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
         try {
             $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-            $destinationRect = New-Object System.Drawing.Rectangle(0, 0, 256, 256)
+            $destinationRect = [System.Drawing.Rectangle]::new(0, 0, 256, 256)
             $graphics.DrawImage($sourceImage, $destinationRect, $left, $top, $side, $side, [System.Drawing.GraphicsUnit]::Pixel)
         } finally { $graphics.Dispose() }
         $bitmap.Save((Join-Path $staging 'icon.png'), [System.Drawing.Imaging.ImageFormat]::Png)
