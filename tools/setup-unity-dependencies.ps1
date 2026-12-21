@@ -62,6 +62,7 @@ $GameDlls = @(
     'Facepunch Transport for Netcode for GameObjects.dll',
     'Facepunch.Steamworks.Win64.dll',
     'Newtonsoft.Json.dll',
+    'UnityEngine.UI.dll',
     'Unity.ProBuilder.Csg.dll',
     'Unity.ProBuilder.dll',
     'Unity.ProBuilder.KdTree.dll',
