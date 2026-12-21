@@ -2,6 +2,8 @@
 
 **Lethal Ganvest adds a server-authoritative enemy to Lethal Company.** Ganvest hunts players, stuns nearby targets, summons networked Pepe minions, dances while wandering, and can trigger local screen jumpscares.
 
+**Current Thunderstore release: 1.0.0.**
+
 ## Features
 
 - Ganvest requires four shovel hits to defeat.
