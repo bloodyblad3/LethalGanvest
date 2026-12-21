@@ -1,44 +1,77 @@
 # Lethal Ganvest
 
-A custom pursuer for Lethal Company. Ganvest watches, hunts, stuns, talks, dances, and summons small Pepe minions.
+**Lethal Ganvest adds a server-authoritative enemy to Lethal Company.** Ganvest hunts players, stuns nearby targets, summons networked Pepe minions, dances while wandering, and can trigger local screen jumpscares.
+
+**Current Thunderstore release: 1.0.0.**
 
 ## Features
 
-- Ganvest takes exactly **4 shovel hits** to defeat.
-- Ganvest does not deal direct contact damage; his close-range stun lasts 1.6 seconds by default.
-- A successful stun has a 10% default chance to leave the target limping until death/revive or return to orbit.
-- Summons up to 3 networked Pepe minions. Their bites deal 12 damage by default; each Pepe can be defeated with three shovel hits.
-- Pepe have procedural spatial sounds for spawning, biting and being hit.
-- Six voice recordings are included. The complete `koko-shneine-pepe.wav` ambient line is played as one intact clip.
-- The scanner identifies the enemy as **Ganvest**.
+- Ganvest requires four shovel hits to defeat.
+- Ganvest does not deal direct health damage; its close-range attack applies a movement stun.
+- A successful stun has a 10% default chance to apply a limp until the player dies, is revived, or the crew returns to orbit.
+- Ganvest summons two Pepe normally or up to three with the special summon, subject to the active-minion limit.
+- Pepe minions bite for 12 damage by default, take three shovel hits to defeat, and despawn after 22 seconds.
+- Ganvest can dance while wandering when no player is nearby.
+- Six WAV recordings provide Ganvest voice lines; the ambient `koko-shneine-pepe.wav` recording plays as one complete clip.
+- Jumpscares check every 25–35 seconds per Ganvest; a selected living player within 10 metres has a 40% chance to receive one.
+- A 30-second cooldown is shared per player across Ganvest instances; each client can disable the local screen effect.
+- Jumpscare audio is random: `pepe.wav` is selected 40% of the time; `fa.wav`, `shneine.wav`, and `watafa.wav` share the remaining 60%.
+
+## Dependencies
+
+Required Thunderstore packages:
+
+- `BepInEx-BepInExPack-5.4.2100`
+- `Evaisa-LethalLib-1.2.0`
+
+Optional:
+
+- `AinaVT-LethalConfig-1.4.6` — adds an in-game configuration menu. It is a soft dependency and is not required to load the mod.
 
 ## Installation
 
-Install **Lethal Ganvest** through Thunderstore Mod Manager for Lethal Company.
-
-Required dependencies are **BepInExPack** and **LethalLib**. **LethalConfig is optional** and only adds an in-game configuration menu; it is not required to run the mod.
-
-For multiplayer, every player should use the same mod version so enemy and Pepe network prefabs are available consistently. The host's combat configuration is authoritative; client-side combat config values do not override it.
+1. Open Thunderstore Mod Manager and select **Lethal Company**.
+2. Create or select a profile, search for **LethalGanvest**, and install it. Allow Thunderstore Mod Manager to install the required dependencies.
+3. Launch the game from that modded profile.
 
 ## Configuration
 
-BepInEx settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig users can also edit these settings in its in-game menu. The old BepInEx GUID is deliberately retained so an update from the previous Ganvest Company build keeps its existing configuration.
+Settings are stored in `BepInEx/config/com.ganvestcompany.ganvestcompany.cfg`. LethalConfig can display these `ConfigEntry` settings when installed.
 
-### Rare jumpscare (enabled by default)
+| Setting | Default | Description |
+|---|---:|---|
+| `Spawning/Rarity` | `60` | Relative indoor-enemy spawn weight, not a percentage. `0` disables spawning. Range: `0–1000`. |
+| `Behaviour/AggressionChance` | `0.68` | Chance to begin hunting when a player is within detection range. Range: `0–1`. |
+| `Behaviour/DanceChance` | `0.10` | Chance to dance during a wandering check when no player is nearby. Range: `0–1`. |
+| `Behaviour/WalkSpeed` | `2.6` | Movement speed while wandering. Range: `0.5–10`. |
+| `Behaviour/RunSpeed` | `5.5` | Movement speed while hunting. Range: `0.5–15`. |
+| `Minions/SummonCooldown` | `25` s | Cooldown between Pepe summoning attempts. Range: `5–180` s. |
+| `Minions/MaxActivePepe` | `3` | Maximum number of active summoned Pepe minions. Range: `1–3`. |
+| `Combat/StunDuration` | `1.6` s | Duration of the movement lock caused by Ganvest's stun. Range: `0.3–4` s. |
+| `Combat/StunCooldown` | `12` s | Per-player cooldown between Ganvest stuns. Range: `5–120` s. |
+| `Combat/LegBreakChancePercent` | `10`% | Chance that a successful stun applies a persistent limp. Range: `0–100`%. |
+| `Minions/SpecialSummonChancePercent` | `50`% | Chance to use the special three-Pepe summon on an attempt when a slot is free. Range: `0–100`%. |
+| `Minions/PepeAttackDamage` | `12` | Damage dealt by each Pepe bite. Range: `1–50`. |
+| `Audio/PepeSoundVolume` | `0.75` | Volume of generated Pepe spawn, bite, and hit sounds. Range: `0–1`. |
+| `Audio/VoiceVolume` | `0.95` | Volume of Ganvest's spatial voice clips. Range: `0–1`. |
+| `Jumpscare/Enabled` | `true` | Allows the host to schedule jumpscares and the local client to display them. Each client can opt out. |
+| `Jumpscare/Volume` | `1.0` | Local jumpscare voice volume. `1` is the maximum. Range: `0–1`. |
+| `Jumpscare/Delay` | `0.25` s | Local delay before the screen effect begins. Range: `0–2` s. |
+| `Jumpscare/Cooldown` | `30` s | Server-authoritative cooldown per player, shared by all Ganvest instances. Range: `30–300` s. |
 
-The host must have `Jumpscare/Enabled = true` to schedule events, and each client must also have it enabled to display the effect. Clients can opt out independently by setting it to `false`. Each Ganvest checks at random 25–35 second intervals. If a living player is within 10 metres and off cooldown, one player is selected and has a 40% chance of receiving the scare. A shared 30-second per-player cooldown applies across all Ganvest instances.
+`Spawning/Rarity` is a relative weight in the moon's indoor-enemy selection pool. It does not represent a fixed spawn percentage. The enemy type uses `PowerLevel = 1` and `MaxCount = 2`.
 
-The selected player sees a brief dark overlay and a procedurally drawn portrait with a random voice clip: `pepe.wav` is chosen for 40% of scares; the other 60% are split evenly between `fa.wav`, `shneine.wav`, and `watafa.wav`. The long `ehal-pepe-rmx.wav` remains reserved for the special summon. The screen effect lasts about 0.64 seconds after the default 0.25-second delay. It does not deal damage, stun, lock controls, shake the camera, alter game speed, or flash/strobe. It stops if the player dies or the scene unloads. The default `Jumpscare/Volume = 1.0` is the maximum value exposed by the mod; reduce it if needed. Existing BepInEx profiles preserve saved values: set `Jumpscare/Enabled = true` manually if an older profile still has it set to `false`, set `Jumpscare/Volume = 1.0` if it still has `0.35`, and set `Jumpscare/Cooldown = 30` if it still has `60` or `90`.
+## Compatibility and known limitations
 
-## Compatibility
+- Install the same mod version on the host and every client. Ganvest and Pepe use networked prefabs.
+- The host owns enemy AI and combat settings. Jumpscare scheduling requires `Jumpscare/Enabled = true` on the host; a client also needs it enabled locally to see the effect.
+- BepInEx keeps saved configuration values when the mod is updated. Changing a default in a new release does not overwrite an existing profile's value.
+- LethalConfig is optional. The plugin declares it as a soft dependency; the mod does not require LethalConfig to load.
+- The repository's GitHub workflow performs static checks and a compile-only plugin build. It does not build the Unity AssetBundle, run NetcodePatcher against an installed game, or perform in-game multiplayer tests.
 
-- Lethal Company
-- BepInEx 5
-- LethalLib
-- LethalConfig (optional configuration UI)
+## Author and licensing
 
-Ganvest does not modify the shared BepInEx configuration file or global settings.
-
-Report bugs and compatibility issues at the [GitHub repository](https://github.com/bloodyblad3/ganvestcompany).
-
-Only original or properly licensed audio recordings should be redistributed with this mod.
+- Author / repository: [bloodyblad3](https://github.com/bloodyblad3) — [Lethal Ganvest](https://github.com/bloodyblad3/ganvestcompany).
+- No repository-root license is declared for the original Lethal Ganvest code, models, or audio recordings. Do not assume they are licensed for redistribution.
+- The included `LC-ExampleEnemy` template material is covered by the MIT notice in `ThirdPartyNotices/LC-ExampleEnemy-MIT.txt`; that notice does not license the original mod or its audio.
+- The audio folder's README requires recordings to be owned by the uploader or cleared for redistribution.

@@ -8,6 +8,7 @@ from pathlib import Path
 import json
 import re
 import sys
+import struct
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,10 +21,32 @@ def require_file(relative: str, minimum_size: int = 1) -> None:
         errors.append(f"Missing or empty required file: {relative}")
 
 # Release metadata and build-tool manifests.
+manifest: dict[str, object] = {}
 try:
     manifest = json.loads((ROOT / "Thunderstore/manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version_number") != "0.4.0":
-        errors.append("Thunderstore manifest version must match plugin version 0.4.0")
+    package_name = manifest.get("name", "")
+    if not isinstance(package_name, str) or re.fullmatch(r"[A-Za-z0-9_]{1,128}", package_name) is None:
+        errors.append("Thunderstore manifest name must be 1-128 letters, digits or underscores")
+    description = manifest.get("description", "")
+    if not isinstance(description, str) or not 1 <= len(description) <= 250:
+        errors.append("Thunderstore manifest description must contain 1-250 characters")
+    website_url = manifest.get("website_url", "")
+    if not isinstance(website_url, str) or not website_url.startswith("https://"):
+        errors.append("Thunderstore manifest website_url must be a non-empty HTTPS URL")
+    plugin_source_for_version = (ROOT / "Plugin/src/GanvestPlugin.cs").read_text(encoding="utf-8")
+    manifest_version = manifest.get("version_number")
+    if not isinstance(manifest_version, str) or re.fullmatch(r"\d+\.\d+\.\d+", manifest_version) is None:
+        errors.append("Thunderstore manifest version_number must be semantic Major.Minor.Patch")
+    plugin_version = re.search(r'PluginVersion = "([^"]+)"', plugin_source_for_version)
+    if plugin_version is None or manifest_version != plugin_version.group(1):
+        errors.append("Thunderstore manifest version_number must match the BepInPlugin version")
+    changelog_text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    if isinstance(manifest_version, str) and re.search(
+        rf"^## {re.escape(manifest_version)} - \d{{4}}-\d{{2}}-\d{{2}}$",
+        changelog_text,
+        re.MULTILINE,
+    ) is None:
+        errors.append("CHANGELOG.md must contain a dated section for the current Thunderstore version")
     dependencies = manifest.get("dependencies", [])
     for dependency in ("BepInEx-BepInExPack-5.4.2100", "Evaisa-LethalLib-1.2.0"):
         if dependency not in dependencies:
@@ -46,6 +69,10 @@ try:
     project_xml = ET.parse(project).getroot()
     if project_xml.attrib.get("Sdk") != "Microsoft.NET.Sdk":
         errors.append("Plugin project must remain an SDK-style .NET project")
+    project_version = project_xml.findtext("./PropertyGroup/Version")
+    manifest_version = manifest.get("version_number") if isinstance(manifest, dict) else None
+    if project_version != manifest_version:
+        errors.append("Plugin .csproj Version must match the Thunderstore manifest version_number")
 except Exception as exc:  # noqa: BLE001
     errors.append(f"Invalid csproj XML: {exc}")
 
@@ -54,7 +81,7 @@ required_files = [
     "CHANGELOG.md",
     "Thunderstore/manifest.json",
     "Thunderstore/README.md",
-    "Thunderstore/icon-source.png",
+    "Thunderstore/icon.png",
     "ThirdPartyNotices/LC-ExampleEnemy-MIT.txt",
     "UnityProject/LICENSE",
     "Plugin/GanvestCompany.csproj",
@@ -93,6 +120,15 @@ required_files = [
 ]
 for relative in required_files:
     require_file(relative)
+
+# Thunderstore requires a 256x256 PNG at the archive root.
+icon_path = ROOT / "Thunderstore/icon.png"
+if icon_path.is_file():
+    icon_bytes = icon_path.read_bytes()
+    if len(icon_bytes) < 24 or icon_bytes[:8] != b"\x89PNG\r\n\x1a\n":
+        errors.append("Thunderstore/icon.png is not a valid PNG header")
+    elif struct.unpack(">II", icon_bytes[16:24]) != (256, 256):
+        errors.append("Thunderstore/icon.png must be exactly 256x256 pixels")
 
 audio_names = (
     "fa.wav",
@@ -230,7 +266,6 @@ for token in (
     "GanvestRuntimeHost.Initialize(Info.Location, Logger)",
     'public const string PluginName = "Lethal Ganvest";',
     "InitializeNetcodePatcher();",
-    'PluginVersion = "0.4.0"',
 ):
     if token not in plugin:
         errors.append(f"Plugin bootstrap is missing expected dependency/lifecycle contract: {token}")
@@ -433,16 +468,47 @@ if "ValidateAssetBundle" not in csproj_text or "DeployToGame" not in csproj_text
 
 # Packaging must not silently substitute build outputs or omit the actual runtime files.
 packager = (ROOT / "tools/package-thunderstore.ps1").read_text(encoding="utf-8")
-for token in ("GanvestCompany.dll", "ganvestcompany", "icon-source.png", "validate_audio.py", "ThirdPartyNotices", "koko-shneine-pepe.wav"):
+for token in ("GanvestCompany.dll", "ganvestcompany", "$iconFile", "icon.png", "validate_audio.py", "ThirdPartyNotices", "koko-shneine-pepe.wav"):
     if token not in packager:
         errors.append(f"Thunderstore packager is missing expected release input: {token}")
+for token in ("manifestData.name -notmatch", "$description.Length -gt 250", "Image]::FromFile($iconFile)", "256x256 pixels", "ImageFormat]::Png", "Compress-Archive"):
+    if token not in packager:
+        errors.append(f"Thunderstore packager is missing a package validation step: {token}")
 if "$changelog" in packager or "CHANGELOG.md" in packager:
     errors.append("Thunderstore ZIP should not contain the development changelog")
-if "Audio\\$name" not in packager:
+if "Join-Path $audioDir $name" not in packager:
     errors.append("Thunderstore packager must copy all six WAV files into the plugin Audio folder")
 
 # Root README must not link to development-only directories removed from the release repository.
 root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+thunderstore_readme = (ROOT / "Thunderstore/README.md").read_text(encoding="utf-8")
+config_keys = (
+    "Spawning/Rarity",
+    "Behaviour/AggressionChance",
+    "Behaviour/DanceChance",
+    "Behaviour/WalkSpeed",
+    "Behaviour/RunSpeed",
+    "Minions/SummonCooldown",
+    "Minions/MaxActivePepe",
+    "Combat/StunDuration",
+    "Combat/StunCooldown",
+    "Combat/LegBreakChancePercent",
+    "Minions/SpecialSummonChancePercent",
+    "Minions/PepeAttackDamage",
+    "Audio/PepeSoundVolume",
+    "Audio/VoiceVolume",
+    "Jumpscare/Enabled",
+    "Jumpscare/Volume",
+    "Jumpscare/Delay",
+    "Jumpscare/Cooldown",
+)
+for readme_path, content in (("README.md", root_readme), ("Thunderstore/README.md", thunderstore_readme)):
+    for setting in config_keys:
+        if f"`{setting}`" not in content:
+            errors.append(f"{readme_path} is missing config setting {setting}")
+    for dependency_version in ("5.4.2100", "1.2.0", "1.4.6"):
+        if dependency_version not in content:
+            errors.append(f"{readme_path} is missing dependency version {dependency_version}")
 for stale_reference in ("docs/", "Art/", "References/"):
     if stale_reference in root_readme:
         errors.append(f"Root README still references removed development material: {stale_reference}")

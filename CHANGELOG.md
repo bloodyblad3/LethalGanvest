@@ -1,9 +1,25 @@
 # Changelog
 
-## Unreleased — spawn balance
+## 1.0.0 - 2026-12-21
 
-- Raised the default indoor spawn weight for Ganvest from 8 to 60. Rarity is a relative weight, not a fixed percentage; actual selection probability varies by moon and by the other enemies in its pool.
+### Release
+- Promoted the current release line to 1.0.0 after the published 0.4.0 release.
+- Synchronized the Thunderstore manifest, BepInEx plugin version, .NET project version, and package-builder default.
+- Finalized the Thunderstore package metadata, 256x256 icon, installation documentation, and strict six-file WAV release validation.
+
+### Gameplay and reliability
+- Raised the default indoor spawn weight from 8 to 60. Rarity is a relative weight, not a fixed percentage; actual selection probability varies by moon and by the other enemies in its pool.
 - Kept `GanvestEnemyType.PowerLevel = 1` and `MaxCount = 2` as spawn guardrails.
+- Ganvest requires four shovel hits to defeat and does not directly damage player health; its close-range attack applies a movement stun.
+- Set the default stun duration to 1.6 seconds, Pepe bite damage to 12, the limp chance after a successful stun to 10%, and the special summon chance to 50%.
+- Added host-scheduled, client-local jumpscares: a check every 25–35 seconds per Ganvest, a living target within 10 metres, a 40% selection chance, and a shared 30-second per-player cooldown. Each client can disable the local effect.
+- Kept the ambient `koko-shneine-pepe.wav` recording as one complete clip rather than splitting it.
+- Kept LethalConfig as an optional BepInEx soft dependency; it is not required by the Thunderstore manifest.
+- The plugin no longer modifies the global BepInEx configuration or manager settings at startup.
+
+### Build and packaging
+- Added an explicit local reference to the game's `UnityEngine.UI.dll` for the jumpscare overlay build.
+- The release packager validates the manifest, semantic version, icon dimensions, and consistency between manifest, plugin, and project versions before creating the ZIP.
 
 ## 0.4.0 - 2026-12-20
 

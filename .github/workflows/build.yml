@@ -11,6 +11,26 @@ jobs:
       CI: true
     steps:
       - uses: actions/checkout@v4
+      - name: Parse release PowerShell scripts
+        shell: pwsh
+        run: |
+          $scripts = @(
+            'tools/package-thunderstore.ps1',
+            'tools/build-release-thunderstore.ps1'
+          )
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Join-Path $PWD $script),
+              [ref]$tokens,
+              [ref]$parseErrors
+            ) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $parseErrors | ForEach-Object { Write-Error $_ }
+              throw "PowerShell syntax validation failed: $script"
+            }
+          }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

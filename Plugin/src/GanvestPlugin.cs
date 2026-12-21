@@ -14,7 +14,7 @@ namespace GanvestCompany
     {
         public const string PluginGuid = "com.ganvestcompany.ganvestcompany";
         public const string PluginName = "Lethal Ganvest";
-        public const string PluginVersion = "0.4.0";
+        public const string PluginVersion = "1.0.0";
 
         private static GanvestPlugin? _activeInstance;
 
