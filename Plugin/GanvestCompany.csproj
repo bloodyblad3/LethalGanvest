@@ -30,6 +30,7 @@
   <ItemGroup Condition="'$(CI)' != 'true'">
     <Reference Include="$(ManagedDir)\Assembly-CSharp.dll" Publicize="true" Private="false" />
     <Reference Include="$(ManagedDir)\Unity.Netcode.Runtime.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.UI.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CI)' == 'true'">
@@ -41,6 +42,7 @@
     <Error Condition="'$(GameDir)' == ''" Text="Set GameDir or LETHAL_COMPANY_DIR to your Lethal Company installation folder." />
     <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')" Text="Assembly-CSharp.dll was not found in $(ManagedDir). Check GameDir." />
     <Error Condition="!Exists('$(ManagedDir)\Unity.Netcode.Runtime.dll')" Text="Unity.Netcode.Runtime.dll was not found in $(ManagedDir). Check GameDir." />
+    <Error Condition="!Exists('$(ManagedDir)\UnityEngine.UI.dll')" Text="UnityEngine.UI.dll was not found in $(ManagedDir). The game UI assembly is required for the jumpscare overlay." />
     <Error Condition="!Exists('$(BepInExDir)\BepInEx.dll')" Text="BepInEx.dll was not found in $(BepInExDir). Install BepInExPack first." />
   </Target>
 
