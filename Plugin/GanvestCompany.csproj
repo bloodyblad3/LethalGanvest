@@ -8,7 +8,7 @@
     <RootNamespace>GanvestCompany</RootNamespace>
     <AssemblyName>GanvestCompany</AssemblyName>
     <Product>Lethal Ganvest</Product>
-    <Version>0.4.0</Version>
+    <Version>1.0.0</Version>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>embedded</DebugType>
     <GameDir Condition="'$(GameDir)' == '' and '$(LETHAL_COMPANY_DIR)' != ''">$(LETHAL_COMPANY_DIR)</GameDir>
