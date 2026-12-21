@@ -21,6 +21,7 @@ def require_file(relative: str, minimum_size: int = 1) -> None:
         errors.append(f"Missing or empty required file: {relative}")
 
 # Release metadata and build-tool manifests.
+manifest: dict[str, object] = {}
 try:
     manifest = json.loads((ROOT / "Thunderstore/manifest.json").read_text(encoding="utf-8"))
     package_name = manifest.get("name", "")
@@ -33,9 +34,19 @@ try:
     if not isinstance(website_url, str) or not website_url.startswith("https://"):
         errors.append("Thunderstore manifest website_url must be a non-empty HTTPS URL")
     plugin_source_for_version = (ROOT / "Plugin/src/GanvestPlugin.cs").read_text(encoding="utf-8")
+    manifest_version = manifest.get("version_number")
+    if not isinstance(manifest_version, str) or re.fullmatch(r"\d+\.\d+\.\d+", manifest_version) is None:
+        errors.append("Thunderstore manifest version_number must be semantic Major.Minor.Patch")
     plugin_version = re.search(r'PluginVersion = "([^"]+)"', plugin_source_for_version)
-    if plugin_version is None or manifest.get("version_number") != plugin_version.group(1):
+    if plugin_version is None or manifest_version != plugin_version.group(1):
         errors.append("Thunderstore manifest version_number must match the BepInPlugin version")
+    changelog_text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    if isinstance(manifest_version, str) and re.search(
+        rf"^## {re.escape(manifest_version)} - \d{{4}}-\d{{2}}-\d{{2}}$",
+        changelog_text,
+        re.MULTILINE,
+    ) is None:
+        errors.append("CHANGELOG.md must contain a dated section for the current Thunderstore version")
     dependencies = manifest.get("dependencies", [])
     for dependency in ("BepInEx-BepInExPack-5.4.2100", "Evaisa-LethalLib-1.2.0"):
         if dependency not in dependencies:
@@ -58,6 +69,10 @@ try:
     project_xml = ET.parse(project).getroot()
     if project_xml.attrib.get("Sdk") != "Microsoft.NET.Sdk":
         errors.append("Plugin project must remain an SDK-style .NET project")
+    project_version = project_xml.findtext("./PropertyGroup/Version")
+    manifest_version = manifest.get("version_number") if isinstance(manifest, dict) else None
+    if project_version != manifest_version:
+        errors.append("Plugin .csproj Version must match the Thunderstore manifest version_number")
 except Exception as exc:  # noqa: BLE001
     errors.append(f"Invalid csproj XML: {exc}")
 
@@ -251,7 +266,6 @@ for token in (
     "GanvestRuntimeHost.Initialize(Info.Location, Logger)",
     'public const string PluginName = "Lethal Ganvest";',
     "InitializeNetcodePatcher();",
-    'PluginVersion = "0.4.0"',
 ):
     if token not in plugin:
         errors.append(f"Plugin bootstrap is missing expected dependency/lifecycle contract: {token}")
