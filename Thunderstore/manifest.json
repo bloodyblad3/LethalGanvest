@@ -1,6 +1,6 @@
 {
   "name": "LethalGanvest",
-  "version_number": "0.4.0",
+  "version_number": "1.0.0",
   "website_url": "https://github.com/bloodyblad3/ganvestcompany",
   "description": "Lethal Company enemy that hunts and stuns players, summons networked Pepe minions, dances, and triggers local screen jumpscares.",
   "dependencies": [
